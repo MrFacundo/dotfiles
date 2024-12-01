@@ -46,16 +46,23 @@ fi
 # Copy necessary files to the appropriate directories
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Copy custom directory
-cp -r "$SCRIPT_DIR/custom" "$ZSH_CUSTOM"
+# Install fonts
+FONT_DIR="$HOME/.local/share/fonts"
+mkdir -p "$FONT_DIR"
 
-# Copy .p10k.zsh and .zshrc to home directory
-cp "$SCRIPT_DIR/.p10k.zsh" ~/
-cp "$SCRIPT_DIR/.zshrc" ~/
+for font in "$SCRIPT_DIR/fonts"/*; do
+  cp "$font" "$FONT_DIR"
+done
+
+# Refresh font cache
+fc-cache -f -v
+
+# Print completion message for fonts
+echo ""
+echo "Fonts have been installed and the font cache has been refreshed"
 
 # Print completion message
 echo ""
-echo "Oh My Zsh has been installed and configured!"
-echo "Custom directory, .p10k.zsh, and .zshrc have been copied to the appropriate locations."
+echo "Oh My Zsh has been installed and configured"
 echo ""
 echo "You may need to restart your terminal or run 'source ~/.zshrc' to apply the changes."

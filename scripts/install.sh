@@ -447,7 +447,6 @@ run_stow() {
     "$HOME/.config/kwinrulesrc"
     "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
     "$HOME/.config/plasmashellrc"
-    "$HOME/.config/spectaclerc"
     "$HOME/.config/nvim/lua/config/keymaps.lua"
     "$HOME/.zshrc"
   )

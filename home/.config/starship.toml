@@ -1,6 +1,6 @@
 add_newline = true
 command_timeout = 200
-format = "$directory $git_branch$git_status$character"
+format = "$directory $git_branch$git_status${env_var.NVMRC_NODE}$character"
 
 [character]
 error_symbol = "[✗](bold cyan)"
@@ -15,6 +15,10 @@ repo_root_format = "[$repo_root]($repo_root_style)[$path]($style)[$read_only]($r
 [git_branch]
 format = "[$branch]($style) "
 style = "italic cyan"
+
+[env_var.NVMRC_NODE]
+format = "[ $env_value ]($style)"
+style = "cyan"
 
 [git_status]
 format     = '[$all_status$ahead_behind]($style) '

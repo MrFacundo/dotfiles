@@ -32,9 +32,9 @@ colon, parentheses, or two sentences.
 
 ## Title rules
 
-- Always prefixed `TO6.D2.4 - ` (prefix, space, hyphen, space).
+- Always prefixed `TO6.D1.1 - ` (prefix, space, hyphen, space).
 - Short and imperative, no trailing period.
-- Example: `TO6.D2.4 - Align Node version across the app`
+- Example: `TO6.D1.1 - Align Node version across the app`
 
 ## Description rules
 

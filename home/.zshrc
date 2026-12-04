@@ -35,8 +35,19 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # ---- NVM (Node Version Manager) ----
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use  # This loads nvm, skipping the slow automatic `nvm use`
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+
+# Put the default node on PATH directly: highest installed version matching the default alias
+if [ -r "$NVM_DIR/alias/default" ]; then
+  default_node=("$NVM_DIR"/versions/node/v${$(<"$NVM_DIR/alias/default")#v}*(N/nOn[1]))
+  if (( $#default_node )); then
+    export PATH="$default_node[1]/bin:$PATH"
+  elif (( $+functions[nvm] )); then
+    nvm use default --silent
+  fi
+  unset default_node
+fi
 
 # Switch node version on cd when the directory has a .nvmrc, back to the default when it does not
 autoload -U add-zsh-hook
@@ -51,11 +62,17 @@ load-nvmrc() {
     if [ "$nvmrc_node_version" = "N/A" ]; then
       nvm install
     elif [ "$nvmrc_node_version" != "$(nvm version)" ]; then
-      nvm use
+      nvm use --silent
     fi
   elif [ -n "$(PWD=$OLDPWD nvm_find_nvmrc)" ] && [ "$(nvm version)" != "$(nvm version default)" ]; then
-    echo "Reverting to nvm default version"
-    nvm use default
+    nvm use default --silent
+  fi
+
+  # Active node version for the starship prompt, set anywhere below a .nvmrc
+  if [ -n "$nvmrc_path" ]; then
+    export NVMRC_NODE="${$(whence -p node):h:h:t}"
+  else
+    unset NVMRC_NODE
   fi
 }
 # Only enable auto-switching when NVM loaded; remove any hook from a previous source.

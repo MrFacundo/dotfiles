@@ -134,7 +134,6 @@ ForegroundVisited=61,111,171
 
 [General]
 BrowserApplication=firefox.desktop
-ColorScheme=LeafDark
 ColorSchemeHash=f73aae26ac5736ad1014a1f0e983b176f68debcb
 DeviceLedsAccentColored=true
 TerminalApplication=/usr/bin/ghostty --gtk-single-instance=true
@@ -151,7 +150,7 @@ toolBarFont=CaskaydiaMono Nerd Font Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 [KDE]
 AnimationDurationFactor=1.5
 DefaultDarkLookAndFeel=Leaf Dark
-LookAndFeelPackage=org.kde.breeze.desktop
+LookAndFeelPackage=Leaf Dark
 contrast=2
 frameContrast=0.2
 
@@ -164,8 +163,8 @@ Show Full Path=false
 Show Inline Previews=true
 Show Preview=false
 Show Speedbar=true
-Show hidden files=true
-Sort by=Name
+Show hidden files=false
+Sort by=Date
 Sort directories first=true
 Sort hidden files last=false
 Sort reversed=false

@@ -41,7 +41,6 @@ paths=(
     .config/plasma-org.kde.plasma.desktop-appletsrc
     .config/plasmashellrc
     .config/panel-colorizer
-    .config/spectaclerc
     .config/khotkeysrc
     .local/share/color-schemes
 

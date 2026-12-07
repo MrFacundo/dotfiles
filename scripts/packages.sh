@@ -77,5 +77,4 @@ aur_pkgs=(
     stremio
     ventoy
     visual-studio-code-bin
-    webapp-manager
 )

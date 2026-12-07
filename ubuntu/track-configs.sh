@@ -33,7 +33,6 @@ paths=(
 
     # shell
     .zshenv
-    .zprofile
     .config/git/ignore
 
     # KDE
@@ -41,7 +40,6 @@ paths=(
     .config/plasma-org.kde.plasma.desktop-appletsrc
     .config/plasmashellrc
     .config/panel-colorizer
-    .config/khotkeysrc
     .local/share/color-schemes
 
     # apps

@@ -148,7 +148,7 @@ smallestReadableFont=CaskaydiaMono Nerd Font Mono,8,-1,5,400,0,0,0,0,0,0,0,0,0,0
 toolBarFont=CaskaydiaMono Nerd Font Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
 
 [KDE]
-AnimationDurationFactor=1.5
+AnimationDurationFactor=2
 DefaultDarkLookAndFeel=Leaf Dark
 LookAndFeelPackage=Leaf Dark
 contrast=2

@@ -1,7 +1,6 @@
 # ignore these files so theme changes are not tracked
 home/.oh-my-zsh/custom/plugins/
 home/.oh-my-zsh/custom/themes/
-#home/.config/kglobalshortcutsrc
 
 # ignore aichat config and secrets
 home/.config/aichat/.env

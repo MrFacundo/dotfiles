@@ -339,6 +339,7 @@ activate task manager entry 8=Meta+8,Meta+8,Activate Task Manager Entry 8
 activate task manager entry 9=Meta+9,Meta+9,Activate Task Manager Entry 9
 activate widget 28=none,none,Activate System Tray Widget
 activate widget 3=Alt+F1,none,Activate Application Launcher Widget
+activate widget 95=Meta+Shift+T,none,Activate Digital Clock (Windows Modern) Widget
 clear history=none,none,Clear Notification History
 clear-history=none,none,Clear Clipboard History
 clipboard_action=Meta+Ctrl+X,none,Toggle Automatic Popping Up of Action Menu

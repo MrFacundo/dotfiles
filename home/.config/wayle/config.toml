@@ -1,0 +1,135 @@
+# Wayle configuration file
+# Mirrors the Leaf Dark KDE top panel.
+
+[general]
+font-sans = "CaskaydiaMono Nerd Font Mono"
+font-mono = "CaskaydiaMono Nerd Font Mono"
+
+# ── Panel ────────────────────────────────────────────────────────────
+[bar]
+location = "top"
+layer = "top"
+exclusive = true
+inset-edge = 0.0
+inset-ends = 0.0
+padding = 0.35
+padding-ends = 0.5
+module-gap = 0.5
+rounding = "none"
+bg = "bg-base"
+background-opacity = 100
+border-location = "bottom"
+border-width = 1
+border-color = "border-subtle"
+shadow = "none"
+button-variant = "basic"
+button-border-location = "none"
+button-label-weight = "medium"
+button-rounding = "sm"
+button-group-border-location = "none"
+button-group-background = "transparent"
+button-group-module-gap = 0.25
+
+[[bar.layout]]
+monitor = "*"
+left = ["window-title"]
+center = ["separator", "media", "separator"]
+right = [
+  { name = "status", modules = [
+    "battery",
+    "network",
+    "keyboard-input",
+    "brightness",
+    "bluetooth",
+    "volume",
+  ] },
+  "systray",
+  "clock",
+]
+
+# ── Leaf Dark palette ────────────────────────────────────────────────
+[styling]
+rounding = "sm"
+theme-provider = "wayle"
+
+[styling.palette]
+bg = "#272727"
+surface = "#2E2C2F"
+elevated = "#3A383C"
+fg = "#E0E0D8"
+fg-muted = "#A6ACBA"
+primary = "#6E9576"
+red = "#DA4453"
+yellow = "#C5A970"
+green = "#6E9576"
+blue = "#4C93AF"
+
+# ── Modules ──────────────────────────────────────────────────────────
+[modules.window-title]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "{{ title }}"
+label-max-length = 50
+
+[modules.media]
+icon-color = "fg-default"
+label-color = "fg-default"
+icon-type = "application-mapped"
+format = "{{ title }} - {{ artist }}"
+label-max-length = 35
+left-click = "dropdown:media"
+
+[modules.separator]
+size = 1
+length = 1.5
+color = "fg-subtle"
+
+[modules.battery]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "{{ percent }}%"
+left-click = "dropdown:battery"
+
+[modules.network]
+icon-color = "fg-default"
+label-color = "fg-default"
+label-max-length = 15
+left-click = "dropdown:network"
+
+[modules.keyboard-input]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "{{ alias }}"
+
+[modules.keyboard-input.layout-alias-map]
+"English (US)" = "US"
+"Portuguese" = "PT"
+
+[modules.brightness]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "{{ percent }}%"
+left-click = "dropdown:brightness"
+
+[modules.bluetooth]
+icon-color = "fg-default"
+label-color = "fg-default"
+label-max-length = 15
+left-click = "dropdown:bluetooth"
+
+[modules.volume]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "{{ percent }}%"
+left-click = "dropdown:audio"
+middle-click = "wayle audio output-mute"
+
+[modules.systray]
+icon-scale = 1
+item-gap = 0.25
+
+[modules.clock]
+icon-color = "fg-default"
+label-color = "fg-default"
+format = "%H:%M"
+left-click = "dropdown:calendar"

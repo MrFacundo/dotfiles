@@ -1,0 +1,24 @@
+#!/bin/sh
+# Start the Wayle panel on KWin.
+#
+# KWin places the bar's layer surface in the vertical centre of the output on
+# the first commit, even though it reserves the exclusive zone at the top edge.
+# A second commit puts it on the configured edge, so toggle bar.exclusive once
+# the shell is up to force that commit. `wayle config set` writes
+# ~/.config/wayle/runtime.toml, which overrides config.toml, so the override is
+# removed again at the end.
+set -e
+
+wayle panel start
+
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    pgrep -f '/usr/bin/wayle shell' >/dev/null && break
+    sleep 0.5
+done
+sleep 2
+
+wayle config set bar.exclusive false >/dev/null
+sleep 1
+wayle config set bar.exclusive true >/dev/null
+sleep 1
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/wayle/runtime.toml"

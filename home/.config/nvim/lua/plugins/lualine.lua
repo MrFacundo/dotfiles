@@ -1,4 +1,4 @@
-# Remove clutter
+-- Remove clutter
 return {
   {
     "nvim-lualine/lualine.nvim",

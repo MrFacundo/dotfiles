@@ -1,2 +1,3 @@
 [flavor]
-dark = "leaf"
+dark  = "leaf-dark"
+light = "leaf-light"

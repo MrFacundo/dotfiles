@@ -15,3 +15,8 @@ ubuntu/compliance.env
 
 # backups the install scripts take before stowing
 .stow_backups/
+
+# KDE configs that change frequently
+plasma-org.kde.plasma.desktop-appletsrc
+kdeglobals
+kwinrulesrc

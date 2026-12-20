@@ -1,0 +1,116 @@
+/* Leaf Dark — matches the wayle palette. */
+@define-color bg        #272727;
+@define-color surface   #2E2C2F;
+@define-color elevated  #3A383C;
+@define-color fg        #E0E0D8;
+@define-color fg-muted  #A6ACBA;
+@define-color sage      #6E9576;
+@define-color red       #DA4453;
+
+* {
+    font-family: "CaskaydiaMono Nerd Font Mono";
+    font-size: 14px;
+}
+
+.notification-row {
+    outline: none;
+}
+
+.notification {
+    border-radius: 8px;
+    margin: 6px;
+    padding: 0;
+    background: @surface;
+    border: 1px solid @elevated;
+}
+
+.notification-content {
+    padding: 10px;
+    color: @fg;
+}
+
+.summary {
+    color: @fg;
+    font-weight: 500;
+}
+
+.body {
+    color: @fg-muted;
+}
+
+.close-button {
+    background: transparent;
+    color: @fg-muted;
+    border-radius: 8px;
+}
+
+.close-button:hover {
+    background: @red;
+    color: @fg;
+}
+
+.notification-action {
+    background: @elevated;
+    color: @fg;
+    border: none;
+    border-radius: 8px;
+    margin: 4px;
+}
+
+.notification-action:hover {
+    background: @sage;
+    color: @bg;
+}
+
+.control-center {
+    background: @bg;
+    border: 1px solid @elevated;
+    border-radius: 8px;
+}
+
+.control-center-list {
+    background: transparent;
+}
+
+.widget-title {
+    color: @fg;
+    margin: 8px;
+    font-size: 15px;
+}
+
+.widget-title > button {
+    background: @surface;
+    color: @fg-muted;
+    border: 1px solid @elevated;
+    border-radius: 8px;
+    padding: 4px 10px;
+}
+
+.widget-title > button:hover {
+    background: @elevated;
+    color: @sage;
+}
+
+.widget-dnd {
+    color: @fg;
+    margin: 8px;
+}
+
+.widget-dnd > switch {
+    background: @surface;
+    border: 1px solid @elevated;
+    border-radius: 12px;
+}
+
+.widget-dnd > switch:checked {
+    background: @sage;
+}
+
+.widget-mpris {
+    background: @surface;
+    border: 1px solid @elevated;
+    border-radius: 8px;
+    margin: 8px;
+    padding: 8px;
+    color: @fg;
+}

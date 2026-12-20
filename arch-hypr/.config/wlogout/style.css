@@ -1,0 +1,31 @@
+/* Leaf Dark */
+* {
+    background-image: none;
+    box-shadow: none;
+    font-family: "CaskaydiaMono Nerd Font Mono";
+    font-size: 14px;
+}
+
+window {
+    background-color: rgba(39, 39, 39, 0.92);
+}
+
+button {
+    color: #E0E0D8;
+    background-color: #2E2C2F;
+    border: 1px solid #3A383C;
+    border-radius: 8px;
+    margin: 6px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 25%;
+}
+
+button:focus,
+button:active,
+button:hover {
+    background-color: #3A383C;
+    border-color: #6E9576;
+    color: #6E9576;
+    outline-style: none;
+}

@@ -1,0 +1,26 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/home/facu/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-12-20T22:32:37.385Z"
+  },
+  "caveman": {
+    "source": {
+      "source": "github",
+      "repo": "JuliusBrussee/caveman"
+    },
+    "installLocation": "/home/facu/.claude/plugins/marketplaces/caveman",
+    "lastUpdated": "2026-11-17T22:47:05.804Z"
+  },
+  "karpathy-skills": {
+    "source": {
+      "source": "github",
+      "repo": "forrestchang/andrej-karpathy-skills"
+    },
+    "installLocation": "/home/facu/.claude/plugins/marketplaces/karpathy-skills",
+    "lastUpdated": "2026-11-17T22:47:09.192Z"
+  }
+}

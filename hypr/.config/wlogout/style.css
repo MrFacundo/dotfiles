@@ -1,0 +1,64 @@
+/* Leaf Dark */
+* {
+    background-image: none;
+    box-shadow: none;
+    font-family: "CaskaydiaMono Nerd Font Mono";
+    font-size: 14px;
+}
+
+window {
+    background-color: rgba(39, 39, 39, 0.92);
+}
+
+button {
+    color: #E0E0D8;
+    background-color: #2E2C2F;
+    border: 1px solid #3A383C;
+    border-radius: 8px;
+    margin: 6px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 25%;
+}
+
+button:focus,
+button:active,
+button:hover {
+    background-color: #3A383C;
+    border-color: #6E9576;
+    color: #6E9576;
+    outline-style: none;
+}
+
+/* `background-image: none` above clears the stock icons; the buttons are
+   named after the `label` values in ./layout, which match the filenames. */
+
+#lock {
+    background-image: image(url("/usr/share/wlogout/icons/lock.png"),
+                            url("/usr/local/share/wlogout/icons/lock.png"));
+}
+
+#logout {
+    background-image: image(url("/usr/share/wlogout/icons/logout.png"),
+                            url("/usr/local/share/wlogout/icons/logout.png"));
+}
+
+#suspend {
+    background-image: image(url("/usr/share/wlogout/icons/suspend.png"),
+                            url("/usr/local/share/wlogout/icons/suspend.png"));
+}
+
+#hibernate {
+    background-image: image(url("/usr/share/wlogout/icons/hibernate.png"),
+                            url("/usr/local/share/wlogout/icons/hibernate.png"));
+}
+
+#reboot {
+    background-image: image(url("/usr/share/wlogout/icons/reboot.png"),
+                            url("/usr/local/share/wlogout/icons/reboot.png"));
+}
+
+#shutdown {
+    background-image: image(url("/usr/share/wlogout/icons/shutdown.png"),
+                            url("/usr/local/share/wlogout/icons/shutdown.png"));
+}

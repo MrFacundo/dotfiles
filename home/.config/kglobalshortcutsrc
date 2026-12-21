@@ -263,33 +263,33 @@ view_zoom_in=none,Meta++\tMeta+=,Zoom In
 view_zoom_out=none,Meta+-,Zoom Out
 
 [kwin][$InverseAction]
-Cycle Overview=Cycle Overview Opposite
+Cycle Overview Opposite=Cycle Overview
 Increase Opacity=Decrease Opacity
-MoveZoomLeft=MoveZoomRight
-MoveZoomUp=MoveZoomDown
+MoveZoomDown=MoveZoomUp
+MoveZoomRight=MoveZoomLeft
 Switch One Desktop Down=Switch One Desktop Up
-Switch One Desktop to the Right=Switch One Desktop to the Left
-Switch Window Down=Switch Window Up
-Switch Window Right=Switch Window Left
-Switch to Next Screen=Switch to Previous Screen
-Switch to Previous Desktop=Switch to Next Desktop
+Switch One Desktop to the Left=Switch One Desktop to the Right
+Switch Window Left=Switch Window Right
+Switch Window Up=Switch Window Down
+Switch to Next Desktop=Switch to Previous Desktop
+Switch to Previous Screen=Switch to Next Screen
 Switch to Screen Below=Switch to Screen Above
-Switch to Screen to the Left=Switch to Screen to the Right
-Walk Through Windows (Reverse)=Walk Through Windows
-Walk Through Windows Alternative=Walk Through Windows Alternative (Reverse)
+Switch to Screen to the Right=Switch to Screen to the Left
+Walk Through Windows=Walk Through Windows (Reverse)
+Walk Through Windows Alternative (Reverse)=Walk Through Windows Alternative
 Walk Through Windows of Current Application=Walk Through Windows of Current Application (Reverse)
 Walk Through Windows of Current Application Alternative=Walk Through Windows of Current Application Alternative (Reverse)
-Window Grow Horizontal=Window Shrink Horizontal
-Window One Desktop Down=Window One Desktop Up
+Window Grow Vertical=Window Shrink Vertical
+Window One Desktop Up=Window One Desktop Down
 Window One Desktop to the Right=Window One Desktop to the Left
-Window One Screen Down=Window One Screen Up
-Window One Screen to the Left=Window One Screen to the Right
-Window Pack Right=Window Pack Left
+Window One Screen Up=Window One Screen Down
+Window One Screen to the Right=Window One Screen to the Left
+Window Pack Left=Window Pack Right
 Window Pack Up=Window Pack Down
 Window Raise=Window Lower
-Window Shrink Vertical=Window Grow Vertical
-Window to Next Desktop=Window to Previous Desktop
-Window to Previous Screen=Window to Next Screen
+Window Shrink Horizontal=Window Grow Horizontal
+Window to Next Screen=Window to Previous Screen
+Window to Previous Desktop=Window to Next Desktop
 view_zoom_out=view_zoom_in
 
 [mediacontrol]
@@ -361,15 +361,6 @@ toggle do not disturb=none,none,Toggle do not disturb
 [services][Init_Music.desktop]
 _launch=Meta+M
 
-[services][WebApp-ProtonMail2410.desktop]
-_launch=Meta+E
-
-[services][WebApp-cHAT4178.desktop]
-_launch=none
-
-[services][code.desktop]
-_launch=Meta+C
-
 [services][com.microsoft.VSCode.desktop]
 _launch=Meta+C
 
@@ -382,12 +373,6 @@ new-window=Meta+B
 [services][net.local.nextWallpaper.sh.desktop]
 _launch=Meta+N
 
-[services][net.local.powermenu.sh.desktop]
-_launch=Meta+Esc
-
-[services][net.local.run_bluetui.sh.desktop]
-_launch=Meta+Shift+B
-
 [services][net.local.run_nvim.sh.desktop]
 _launch=Meta+V
 
@@ -399,9 +384,6 @@ _launch=Meta+Shift+Y
 
 [services][org.kde.dolphin.desktop]
 _launch=Meta+D
-
-[services][org.kde.konsole.desktop]
-_launch=none
 
 [services][org.kde.krunner.desktop]
 _launch=Search\tMeta+Space

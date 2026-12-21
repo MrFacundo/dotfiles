@@ -1,7 +1,6 @@
 # Clean Arch - KDE system setup:
 
-Dotfiles and setup scripts for an Arch + KDE Plasma machine. The CSW work
-laptop runs KDE Neon instead; `ubuntu/README.md` covers that one.
+Dotfiles and setup scripts for an Arch + KDE Plasma machine
 
 ## Automated setup:
 
@@ -26,7 +25,7 @@ git clone https://github.com/MrFacundo/dotfiles.git ~/dotfiles
 | `update_kwinrc` | krohnkite, blur and focus settings, backing up `kwinrc` first |
 | `setup_firefox_config` | links `~/.config/firefox` to the profile, enables custom CSS |
 | `install_plasmoids` (`plasmoids`) | installs the third-party Plasma widgets the panel layout needs, at pinned tags |
-| `run_stow` | backs up the files KDE writes on first login, then stows |
+| `run_stow` | backs up the files KDE writes on first login, then stows `shared` and `kde` |
 | `enable_services` (`services`) | enables `bluetooth` and `docker` (system) and `syncthing` (user), adds you to the `docker` group |
 | `gh_auth_login` | `gh auth login`, skipped when already authenticated |
 
@@ -88,8 +87,11 @@ rm -rf ~/.config/nvim/.git
 ### Stow: run inside the dotfiles directory
 
 ```sh
-stow --no-folding -t $HOME home
+stow --no-folding -t $HOME shared kde
 ```
+
+`shared` holds what both desktops use, `kde` the Plasma-only files, and
+`hypr` the Hyprland ones.
 
 ### Extra configurations:
   
@@ -113,3 +115,73 @@ Still manual after the script:
 - `ccss` for the VS Code custom CSS permissions
 - printer, bluetooth and kdeconnect pairing
 - first Timeshift snapshot
+
+---
+
+# Arch - Hyprland system setup:
+
+The second desktop in this repo. Its own configs live in `hypr/`, the shared
+ones in `shared/`, and the installer is `scripts/install-hypr.sh`.
+`scripts/packages.sh` does not feed it: the package lists are copied into the
+installer so the two desktops stay independent.
+
+## From nothing, on a VM:
+
+```sh
+scripts/vm/make-vm.sh
+```
+
+Serves `scripts/vm/provision.sh` to the Arch ISO over the libvirt bridge,
+which wipes `/dev/vda`, installs a minimal Arch, and arms a one-shot unit
+that runs `scripts/install-hypr.sh` on the guest's first boot. Nothing to
+type: the VM comes up as a finished desktop. Follow it with
+`journalctl -M <guest> -fu hypr-firstboot`.
+
+Bare metal boots the same ISO and runs the same script by hand; the disk,
+the microcode and the GPU driver are detected rather than written down:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/MrFacundo/dotfiles/main/scripts/vm/provision.sh
+DISK=/dev/nvme0n1 bash provision.sh
+```
+
+## On an Arch install that already exists:
+
+```sh
+git clone https://github.com/MrFacundo/dotfiles.git ~/dotfiles
+~/dotfiles/scripts/install-hypr.sh
+```
+
+```sh
+./scripts/install-hypr.sh --list          # the steps, in order
+./scripts/install-hypr.sh --skip aur      # skip one (repeatable)
+./scripts/install-hypr.sh --only stow     # run one and stop
+```
+
+| Step | Does |
+|---|---|
+| `shell` | Oh My Zsh and its plugins, zsh as the login shell |
+| `pacman` | the repository lists below, plus `qemu-guest-agent` inside a VM |
+| `yay` | builds yay from the AUR when it is missing |
+| `aur` | the AUR list, in two transactions so a broken provider cannot take wayle and walker down with it |
+| `flatpak` | the flathub remote, then the flatpaks |
+| `lazyvim` | clones the LazyVim starter |
+| `fonts` | copies `fonts/` into `~/.local/share/fonts` |
+| `stow` | stows `shared` and `hypr`, adopting any real file already at one of their paths (`git diff` shows what it took) |
+| `elephant` | writes and starts walker's backend user unit |
+| `services` | the system and user units, the docker group, and ufw with ssh and kdeconnect open |
+| `session` | enables sddm and clears any old tty1 autologin |
+
+### Install Pacman packages (Hyprland):
+```sh
+yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium clang cliphist cmake cmatrix cowsay docker docker-compose eza fastfetch fd ffmpeg fftw firefox flatpak fzf ghostty github-cli glib2 glow gnome-keyring grim gtk4 gtk4-layer-shell gtksourceview5 htop hypridle hyprland hyprlock hyprpaper hyprpolkitagent hyprshot imv jq kdeconnect kvantum less libnotify libpipewire libpulse libreoffice-fresh man-db man-pages mesa mpv-mpris musescore ncdu neovim networkmanager noto-fonts noto-fonts-emoji npm nwg-look pavucontrol pipewire pipewire-pulse playerctl polkit power-profiles-daemon python qbittorrent qt5-wayland qt6ct qt6-wayland satty sddm slurp spotify-player starship stow syncthing timeshift tree ttf-cascadia-code-nerd ufw unrar unzip upower vlc wireplumber wl-clipboard xdg-desktop-portal-gtk xdg-desktop-portal-hyprland xdg-utils xorg-xwayland yazi zathura zathura-pdf-mupdf zoxide zsh
+```
+
+### Install AUR packages (Hyprland):
+```sh
+yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin gowall nchat stremio ventoy visual-studio-code-bin walker-bin wayle-bin wlogout
+```
+
+Still manual after the script: the hyprpaper wallpaper paths
+(`scripts/setup-wallpaper.sh`), GTK/Qt theming through nwg-look and qt6ct,
+`gh auth login`, and kdeconnect pairing.

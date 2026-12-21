@@ -432,7 +432,7 @@ install_plasmoids() {
 }
 
 run_stow() {
-  echo "==> Preparing to run 'stow --no-folding -t $HOME home' from $DOTFILES_DIR"
+  echo "==> Preparing to run 'stow --no-folding -t $HOME shared kde' from $DOTFILES_DIR"
 
   BACKUP_DIR="$DOTFILES_DIR/.stow_backups/$(date +%s)"
   mkdir -p "$BACKUP_DIR"
@@ -454,7 +454,8 @@ run_stow() {
   for p in "${paths[@]}"; do
     [ -e "$p" ] || continue
     # Without a replacement in the repo the file would just disappear.
-    if [ ! -e "$DOTFILES_DIR/home${p#$HOME}" ]; then
+    if [ ! -e "$DOTFILES_DIR/kde${p#$HOME}" ] &&
+      [ ! -e "$DOTFILES_DIR/shared${p#$HOME}" ]; then
       echo "Keeping $p (not in the repo)"
       continue
     fi
@@ -474,7 +475,7 @@ run_stow() {
     IGNORE_ARGS=("--no-folding")
     IGNORE_ARGS+=("--ignore=^\\.config/firefox$")
 
-    (cd "$DOTFILES_DIR" && stow "${IGNORE_ARGS[@]}" -t "$HOME" home) && echo "stow completed successfully" || {
+    (cd "$DOTFILES_DIR" && stow "${IGNORE_ARGS[@]}" -t "$HOME" shared kde) && echo "stow completed successfully" || {
       echo
       echo "WARNING: 'stow' reported conflicts or failed. It did not overwrite any existing files."
       echo "To resolve conflicts manually:"
@@ -482,7 +483,7 @@ run_stow() {
       echo "  2) For each conflicting file, remove or move the existing file in your home, for example:"
       echo "       rm -rf \"$HOME/.config/some-conflicting-file\""
       echo "     then re-run stow from the dotfiles directory:"
-      echo "       (cd \"$DOTFILES_DIR\" && stow --no-folding -t \"$HOME\" home)"
+      echo "       (cd \"$DOTFILES_DIR\" && stow --no-folding -t \"$HOME\" shared kde)"
       echo "  or use the linkdot shell function"
     }
   else

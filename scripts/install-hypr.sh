@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Arch / Hyprland setup. Installs the desktop that replaces the KDE Plasma
-# session and stows the configs from arch-hypr/.
+# Arch / Hyprland setup. Installs the Hyprland desktop and stows the configs
+# from hypr/. Run by hand on a fresh Arch install, or unattended by the
+# hypr-firstboot unit that scripts/vm/provision.sh arms.
 #
 #   ./scripts/install-hypr.sh                  every step, in order
 #   ./scripts/install-hypr.sh --skip aur       skip a step (repeatable)
 #   ./scripts/install-hypr.sh --only stow      run one step and stop
 #   ./scripts/install-hypr.sh --list           show the steps
 #
-# Every step is idempotent; re-running picks up where it left off.
-# scripts/install.sh, scripts/packages.sh and README.md belong to the KDE
-# setup and are read-only here.
+# Every step is idempotent. The package lists are copied from
+# scripts/packages.sh, not sourced: the two desktops stay independent.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="${DOTFILES_DIR:-$(dirname "$SCRIPT_DIR")}"
-STOW_PKG="arch-hypr"
+STOW_PKGS=(shared hypr)
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as your normal user, not root: makepkg refuses to run as root" >&2
@@ -24,7 +24,7 @@ fi
 
 # ---------------------------------------------------------------- packages
 
-# compositor, session, shell replacements for Plasma
+# compositor, session and shell
 hypr_pkgs=(
   hyprland
   sddm
@@ -38,7 +38,6 @@ hypr_pkgs=(
   xorg-xwayland
   qt5-wayland
   qt6-wayland
-  swaync
   wl-clipboard
   cliphist
   grim
@@ -49,9 +48,14 @@ hypr_pkgs=(
   mpv-mpris
   polkit
   gnome-keyring
+  libnotify
+  fzf
+  glib2
   nwg-look
   qt6ct
   kvantum
+  jq
+  mesa
   ttf-cascadia-code-nerd
   noto-fonts
   noto-fonts-emoji
@@ -70,8 +74,7 @@ wayle_service_pkgs=(
   wireplumber
 )
 
-# build-time libraries wayle links against; wayle-bin pulls these itself,
-# listing them keeps a source build working too
+# wayle's build-time libraries; wayle-bin pulls them itself
 wayle_lib_pkgs=(
   gtk4
   gtk4-layer-shell
@@ -81,24 +84,96 @@ wayle_lib_pkgs=(
   libpipewire
 )
 
-# applications the keybinds in arch-hypr/.config/hypr/hyprland.lua call
+# what the keybinds and window rules in hyprland.lua call
 app_pkgs=(
   ghostty
   yazi
-  dolphin
   htop
+  pavucontrol
+  bluetui
+)
+
+# the command line, carried over from scripts/packages.sh
+cli_pkgs=(
+  7zip
+  aichat
+  bat
+  bc
+  cava
+  clang
+  cmake
+  cmatrix
+  cowsay
+  docker
+  docker-compose
+  eza
+  fastfetch
+  fd
+  ffmpeg
+  flatpak
+  github-cli
+  glow
+  less
+  man-db
+  man-pages
+  ncdu
+  neovim
+  npm
+  python
+  spotify-player
+  starship
+  syncthing
+  tree
+  ufw
+  unrar
+  unzip
+  xdg-utils
+  zoxide
+  zsh
+)
+
+# graphical applications. The KDE ones are swapped for kf6-free equivalents:
+# gwenview -> imv, okular -> zathura, ktorrent -> qbittorrent. kdeconnect has
+# none and stays; hyprland.lua starts its daemon.
+gui_pkgs=(
+  chromium
+  firefox
+  imv
+  kdeconnect
+  libreoffice-fresh
+  musescore
+  qbittorrent
+  timeshift
+  vlc
+  zathura
+  zathura-pdf-mupdf
+)
+
+# host <-> guest integration, installed only inside a VM
+vm_pkgs=(
+  qemu-guest-agent
 )
 
 aur_pkgs=(
   wayle-bin
   walker-bin
   wlogout
+  brave-bin
+  cliamp
+  gowall
+  nchat
+  stremio
+  ventoy
+  visual-studio-code-bin
 )
 
-# Only the providers arch-hypr/.config/walker/config.toml queries: its
-# `default` list plus every [[providers.prefixes]] entry. elephant-all-bin
-# would instead pull all 26, including elephant-protonpass-bin, which drags
-# in proton-pass-cli as a source build.
+flatpak_pkgs=(
+  com.usebottles.bottles
+  com.github.tchx84.Flatseal
+)
+
+# Only the providers walker/config.toml queries. elephant-all-bin pulls all
+# 26, including elephant-protonpass-bin and its source build.
 elephant_pkgs=(
   elephant-bin
   elephant-desktopapplications-bin
@@ -124,6 +199,15 @@ system_units=(
   bluetooth.service
   upower.service
   power-profiles-daemon.service
+  docker.service
+  systemd-timesyncd.service
+  fstrim.timer
+)
+
+user_units=(
+  pipewire.service
+  wireplumber.service
+  syncthing.service
 )
 
 # ---------------------------------------------------------------- helpers
@@ -132,8 +216,7 @@ say() { echo "==> $*"; }
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# pacman fails the whole transaction on one unknown name, so split the list
-# against the sync database first and report what is missing.
+# pacman fails the whole transaction on one unknown name.
 pacman_install() {
   local available=() missing=() p
   for p in "$@"; do
@@ -174,8 +257,65 @@ preflight() {
 
 install_pacman_packages() {
   say "Repository packages"
+  # A stale keyring makes every signature check fail on a long-unused install.
+  sudo pacman -Sy --needed --noconfirm archlinux-keyring ||
+    echo "    keyring refresh failed; continuing"
   pacman_install "${hypr_pkgs[@]}" "${wayle_service_pkgs[@]}" \
-    "${wayle_lib_pkgs[@]}" "${app_pkgs[@]}"
+    "${wayle_lib_pkgs[@]}" "${app_pkgs[@]}" "${cli_pkgs[@]}" "${gui_pkgs[@]}"
+  if in_vm; then
+    say "VM guest packages"
+    pacman_install "${vm_pkgs[@]}"
+  fi
+}
+
+# .zshenv is what puts ~/.local/bin on PATH: finder, leaf-theme and
+# leaf-lowbat are unreachable without it.
+setup_login_shell() {
+  say "Login shell"
+  have zsh || sudo pacman -S --needed --noconfirm zsh
+  RUNZSH=no CHSH=no bash "$SCRIPT_DIR/ohMyZshInstall.sh" ||
+    echo "    Oh My Zsh install failed; re-run: scripts/ohMyZshInstall.sh"
+  local zsh_path login_shell
+  zsh_path="$(command -v zsh)"
+  login_shell="$(getent passwd "$USER" | cut -d: -f7)"
+  if [ "$login_shell" = "$zsh_path" ]; then
+    echo "    zsh is already the login shell"
+  else
+    sudo chsh -s "$zsh_path" "$USER" && echo "    zsh set as the login shell"
+  fi
+}
+
+# Super+V, run_nvim.sh and finder's fallback all open nvim.
+install_lazyvim() {
+  say "LazyVim"
+  if [ -f "$HOME/.config/nvim/lua/config/lazy.lua" ]; then
+    echo "    already installed"
+    return 0
+  fi
+  if [ -d "$HOME/.config/nvim" ]; then
+    mv "$HOME/.config/nvim" "$HOME/.config/nvim.backup.$(date +%s)"
+    echo "    moved the existing ~/.config/nvim aside"
+  fi
+  if git clone https://github.com/LazyVim/starter.git "$HOME/.config/nvim"; then
+    rm -rf "$HOME/.config/nvim/.git"
+    echo "    cloned the LazyVim starter"
+  else
+    echo "    clone failed; re-run: git clone https://github.com/LazyVim/starter.git ~/.config/nvim"
+  fi
+}
+
+install_flatpak_packages() {
+  if ! have flatpak; then
+    say "flatpak not installed; skipping"
+    return 0
+  fi
+  say "Flatpak packages"
+  if ! flatpak remote-list | grep -q '^flathub\b'; then
+    sudo flatpak remote-add --if-not-exists flathub \
+      https://dl.flathub.org/repo/flathub.flatpakrepo
+  fi
+  flatpak install --noninteractive flathub "${flatpak_pkgs[@]}" ||
+    echo "    some flatpaks failed. Re-run: flatpak install flathub ${flatpak_pkgs[*]}"
 }
 
 install_yay() {
@@ -201,8 +341,7 @@ install_aur_packages() {
     say "yay not available; skipping AUR installs"
     return 0
   fi
-  # Installed as two transactions: yay aborts the whole list on one failure,
-  # so a broken provider cannot take wayle and walker down with it.
+  # Two transactions: yay aborts the whole list on one failure.
   local group
   for group in aur elephant; do
     local -n pkgs="${group}_pkgs"
@@ -215,7 +354,7 @@ install_aur_packages() {
 
 install_fonts() {
   say "Fonts"
-  # arch-hypr/.config/wayle/config.toml asks for CaskaydiaMono Nerd Font Mono
+  # hypr/.config/wayle/config.toml asks for CaskaydiaMono Nerd Font Mono
   if [ -d "$DOTFILES_DIR/fonts" ]; then
     mkdir -p "$HOME/.local/share/fonts"
     cp -n "$DOTFILES_DIR"/fonts/*.ttf "$HOME/.local/share/fonts/" 2>/dev/null || true
@@ -225,52 +364,34 @@ install_fonts() {
 }
 
 run_stow() {
-  say "Stowing $STOW_PKG into $HOME"
+  say "Stowing ${STOW_PKGS[*]} into $HOME"
+  have stow || sudo pacman -S --needed --noconfirm stow
 
-  # A config this package owns but that a program already wrote as a real
-  # file would make stow refuse the whole package.
-  local backup paths p
-  backup="$DOTFILES_DIR/.stow_backups/$(date +%s)-hypr"
-  paths=(
-    "$HOME/.config/wayle/config.toml"
-    "$HOME/.config/walker/config.toml"
-    "$HOME/.config/elephant/websearch.toml"
-    "$HOME/.config/hypr/hyprland.lua"
-    "$HOME/.config/swaync/config.json"
-    "$HOME/.config/swaync/style.css"
-    "$HOME/.config/wlogout/layout"
-    "$HOME/.config/wlogout/style.css"
-  )
-  for p in "${paths[@]}"; do
-    [ -e "$p" ] || continue
-    [ -L "$p" ] && continue # already stowed, or pointed elsewhere on purpose
-    mkdir -p "$backup/$(dirname "${p#"$HOME"/}")"
-    cp -a "$p" "$backup/${p#"$HOME"/}"
-    rm -f "$p"
-    echo "    moved $p to $backup/${p#"$HOME"/}"
-  done
-
-  # A symlink left over from when these lived under home/ points at a path
-  # that no longer exists.
-  for p in "${paths[@]}"; do
-    if [ -L "$p" ] && [ ! -e "$p" ]; then
-      rm -f "$p"
-      echo "    removed dangling symlink $p"
+  # shared holds everything both desktops use; hypr only the Hyprland
+  # files. --adopt pulls a real file at one of our paths into the repo instead
+  # of aborting; git is the backup, and a fresh install has nothing to adopt.
+  local pkg
+  for pkg in "${STOW_PKGS[@]}"; do
+    # .config/firefox is a link to the live profile, written by install.sh
+    if (cd "$DOTFILES_DIR" && stow --no-folding --adopt \
+      --ignore='^\.config/firefox$' -t "$HOME" "$pkg"); then
+      echo "    stowed $pkg"
+      if ! git -C "$DOTFILES_DIR" diff --quiet -- "$pkg" 2>/dev/null; then
+        echo "    it adopted files that differ from the repo. Review, then keep"
+        echo "    or discard them:"
+        echo "      git -C $DOTFILES_DIR diff -- $pkg"
+        echo "      git -C $DOTFILES_DIR checkout -- $pkg"
+      fi
+    else
+      echo
+      echo "WARNING: stow reported conflicts on $pkg and overwrote nothing."
+      echo "Remove the conflicting path it named, then re-run:"
+      echo "  (cd \"$DOTFILES_DIR\" && stow --no-folding --adopt -t \"$HOME\" $pkg)"
     fi
   done
 
-  have stow || sudo pacman -S --needed --noconfirm stow
-  if (cd "$DOTFILES_DIR" && stow --no-folding -t "$HOME" "$STOW_PKG"); then
-    echo "    stow completed"
-  else
-    echo
-    echo "WARNING: stow reported conflicts and overwrote nothing."
-    echo "Remove the conflicting file it named, then re-run:"
-    echo "  (cd \"$DOTFILES_DIR\" && stow --no-folding -t \"$HOME\" $STOW_PKG)"
-  fi
-
-  # hyprland.lua ends with pcall(require, "local"); a stub documents where
-  # per-machine monitor and scale lines go. Untracked on purpose.
+  # hyprland.lua ends with pcall(require, "local"): a stub for the
+  # per-machine monitor lines. Untracked on purpose.
   [ -e "$HOME/.config/hypr/local.lua" ] || {
     printf -- '-- Per-machine Hyprland overrides. Not tracked by the dotfiles repo.\n' \
       >"$HOME/.config/hypr/local.lua"
@@ -310,14 +431,57 @@ enable_services() {
     fi
   done
 
-  # host <-> guest clipboard, only meaningful under SPICE
-  if in_vm && has_unit spice-vdagentd.service; then
-    if systemctl is-enabled --quiet spice-vdagentd.service 2>/dev/null; then
-      echo "    spice-vdagentd.service already enabled"
-    else
-      sudo systemctl enable --now spice-vdagentd.service &&
-        echo "    enabled spice-vdagentd.service"
+  # user units: no sudo, and --now needs a session bus that may not be up
+  systemctl --user daemon-reload 2>/dev/null || true
+  for unit in "${user_units[@]}"; do
+    if ! systemctl --user list-unit-files --no-legend "$unit" 2>/dev/null | grep -q .; then
+      echo "    $unit (user) not installed; skipping"
+      continue
     fi
+    if systemctl --user is-enabled --quiet "$unit" 2>/dev/null; then
+      echo "    $unit (user) already enabled"
+    else
+      systemctl --user enable --now "$unit" >/dev/null 2>&1 &&
+        echo "    enabled $unit (user)" ||
+        echo "    could not enable $unit - check: systemctl --user status $unit"
+    fi
+  done
+
+  # docker is useless until the next login either way, so no --now here
+  if getent group docker >/dev/null 2>&1; then
+    if id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
+      echo "    $USER already in the docker group"
+    else
+      sudo usermod -aG docker "$USER" &&
+        echo "    added $USER to the docker group (log out and back in to use it)"
+    fi
+  fi
+
+  # ssh stays open: it is the only way into a guest with no session yet.
+  if have ufw; then
+    sudo ufw allow 22/tcp >/dev/null
+    sudo ufw allow 1714:1764/tcp >/dev/null
+    sudo ufw allow 1714:1764/udp >/dev/null
+    if sudo ufw status | grep -q '^Status: active'; then
+      echo "    ufw already active (ssh and kdeconnect allowed)"
+    else
+      sudo ufw --force enable >/dev/null &&
+        echo "    enabled ufw (ssh and kdeconnect allowed)"
+    fi
+  fi
+
+  # low battery warnings; the unit arrives with the stow step
+  if [ -f "$HOME/.config/systemd/user/leaf-lowbat.service" ]; then
+    systemctl --user daemon-reload
+    systemctl --user enable leaf-lowbat.service >/dev/null 2>&1 &&
+      echo "    enabled leaf-lowbat.service (user)"
+  fi
+
+  # writes the GTK files, walker's colour link and the wayle palette, so
+  # nothing starts with a missing colors.css
+  if [ -x "$HOME/.local/bin/leaf-theme" ]; then
+    "$HOME/.local/bin/leaf-theme" apply >/dev/null 2>&1 &&
+      echo "    applied the stored light/dark mode"
   fi
 }
 
@@ -328,8 +492,8 @@ setup_session() {
     return 0
   fi
 
-  # provision.sh starts Hyprland from a tty1 autologin; a display manager
-  # and that drop-in would both claim the session.
+  # An older provision.sh autologged into Hyprland on tty1; that drop-in and
+  # a display manager would both claim the session.
   local autologin=/etc/systemd/system/getty@tty1.service.d/autologin.conf
   if [ -e "$autologin" ]; then
     sudo rm -f "$autologin"
@@ -337,9 +501,7 @@ setup_session() {
     echo "    removed the tty1 autologin drop-in"
   fi
 
-  # provision.sh also added an 'exec Hyprland' block to ~/.bash_profile for
-  # that autologin; with a display manager it would start a second session
-  # on any manual tty login.
+  # it also left an 'exec Hyprland' block in ~/.bash_profile
   if grep -q 'exec Hyprland' "$HOME/.bash_profile" 2>/dev/null; then
     cp -a "$HOME/.bash_profile" "$HOME/.bash_profile.pre-hypr"
     sed -i '/^if \[\[ -z \$WAYLAND_DISPLAY && \$(tty) == \/dev\/tty1 \]\]; then$/,/^fi$/d' \
@@ -361,19 +523,13 @@ print_manual_steps() {
 
 Setup complete. Log out and pick Hyprland at the display manager.
 
-Keybinds (arch-hypr/.config/hypr/hyprland.lua) follow the KDE map:
-  Super+Space      walker            (was KRunner)
-  Alt+C / Alt+Z    clipboard history (was Klipper)
-  Super+X          hyprlock          (was Lock Session)
-  Super+Esc        wlogout           (was the powermenu script)
-  Super+Return/C/B/D  ghostty / code / firefox / dolphin
-  Print            region screenshot (was Spectacle)
-
 Still manual:
   - wallpaper: set paths in ~/.config/hypr/hyprpaper.conf, or run
     scripts/setup-wallpaper.sh
   - GTK/Qt theming: nwg-look and qt6ct read the Leaf palette from
     leafcolors.md; neither is scripted here
+  - gh auth login, and kdeconnect pairing with the phone
+  - the login shell changed to zsh: it takes effect at the next login
   - inside a VM the wayle battery, brightness and bluetooth modules stay
     empty: no battery, no backlight and no adapter are emulated
 EOT
@@ -382,9 +538,12 @@ EOT
 # ---------------------------------------------------------------- driver
 
 steps=(
+  "shell:setup_login_shell"
   "pacman:install_pacman_packages"
   "yay:install_yay"
   "aur:install_aur_packages"
+  "flatpak:install_flatpak_packages"
+  "lazyvim:install_lazyvim"
   "fonts:install_fonts"
   "stow:run_stow"
   "elephant:setup_elephant"

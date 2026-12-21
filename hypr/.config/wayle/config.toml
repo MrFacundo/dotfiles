@@ -1,0 +1,193 @@
+# Wayle configuration file
+# Leaf Dark top panel.
+
+[general]
+font-sans = "CaskaydiaMono Nerd Font Mono"
+font-mono = "CaskaydiaMono Nerd Font Mono"
+
+# ── Panel ────────────────────────────────────────────────────────────
+[bar]
+location = "top"
+layer = "top"
+exclusive = true
+inset-edge = 0.0
+inset-ends = 0.0
+padding = 0.0
+padding-ends = 0.0
+module-gap = 0.5
+rounding = "none"
+bg = "bg-base"
+background-opacity = 100
+border-location = "bottom"
+border-width = 1
+border-color = "border-subtle"
+shadow = "none"
+button-variant = "basic"
+button-border-location = "none"
+button-label-weight = "medium"
+button-rounding = "none"
+button-group-border-location = "none"
+button-group-background = "transparent"
+button-group-module-gap = 0.25
+
+[[bar.layout]]
+monitor = "*"
+left = ["custom-workspace", "custom-window"]
+center = ["custom-media"]
+right = [
+  { name = "status", modules = [
+    "battery",
+    "network",
+    "keyboard-input",
+    "brightness",
+    "bluetooth",
+    "volume",
+  ] },
+  "custom-theme",
+  "systray",
+  "clock",
+]
+
+# ── Leaf Dark palette ────────────────────────────────────────────────
+[styling]
+rounding = "sm"
+theme-provider = "wayle"
+
+[styling.palette]
+bg = "#272727"
+surface = "#2E2C2F"
+elevated = "#3A383C"
+fg = "#E0E0D8"
+fg-muted = "#A6ACBA"
+primary = "#6E9576"
+red = "#DA4453"
+yellow = "#C5A970"
+green = "#6E9576"
+blue = "#4C93AF"
+
+# ── Modules ──────────────────────────────────────────────────────────
+
+# hyprland-workspaces always draws every occupied workspace; this is the
+# current one only.
+[[modules.custom]]
+id = "workspace"
+command = "hyprctl activeworkspace -j | jq -r .id"
+mode = "poll"
+interval-ms = 300
+format = "{{ output }}"
+icon-show = false
+label-color = "bg-base"
+button-bg-color = "fg-default"
+icon-bg-color = "fg-default"
+
+# playerctl, not the built-in media module: that one has no hide-if-empty.
+[[modules.custom]]
+id = "media"
+command = "playerctl metadata --format '{{ title }} - {{ artist }}'"
+mode = "poll"
+interval-ms = 1000
+format = "{{ output }}"
+hide-if-empty = true
+label-max-length = 35
+icon-name = "ld-music-symbolic"
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+left-click = "dropdown:media"
+
+# hyprctl, not window-title: that one falls back to "Desktop" and cannot hide.
+[[modules.custom]]
+id = "window"
+command = "hyprctl activewindow -j | jq -r '.title // empty'"
+mode = "poll"
+interval-ms = 300
+format = "{{ output }}"
+hide-if-empty = true
+label-max-length = 50
+icon-show = false
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+
+# Light/dark switch; the glyph comes from the script the keybind also calls.
+[[modules.custom]]
+id = "theme"
+command = "leaf-theme status --icon"
+mode = "poll"
+interval-ms = 2000
+format = "{{ output }}"
+icon-show = false
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+left-click = "leaf-theme toggle"
+
+[modules.battery]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ percent }}%"
+left-click = "dropdown:battery"
+
+[modules.network]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+label-max-length = 15
+left-click = "dropdown:network"
+
+# Hyprland 0.57 has no xkb dispatcher; "all" keeps every keyboard in step.
+[modules.keyboard-input]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ alias }}"
+left-click = "hyprctl switchxkblayout all next"
+scroll-up = "hyprctl switchxkblayout all next"
+scroll-down = "hyprctl switchxkblayout all prev"
+
+[modules.keyboard-input.layout-alias-map]
+"English (US)" = "US"
+"Portuguese" = "PT"
+
+[modules.brightness]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ percent }}%"
+left-click = "dropdown:brightness"
+
+[modules.bluetooth]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+label-max-length = 15
+left-click = "dropdown:bluetooth"
+
+[modules.volume]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ percent }}%"
+left-click = "dropdown:audio"
+middle-click = "wayle audio output-mute"
+
+[modules.systray]
+icon-scale = 1
+item-gap = 0.25
+
+[modules.clock]
+icon-show = false
+icon-color = "bg-base"
+label-color = "bg-base"
+button-bg-color = "fg-default"
+icon-bg-color = "fg-default"
+format = "%a %d %b %H:%M"
+left-click = "dropdown:calendar"

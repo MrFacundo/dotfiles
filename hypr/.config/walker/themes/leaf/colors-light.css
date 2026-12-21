@@ -1,0 +1,8 @@
+/* Leaf Light. Neutrals of leafcolors.md swapped, accents darkened so they
+   keep their contrast against a light background. */
+@define-color bg        #E0E0D8;
+@define-color fg        #272727;
+@define-color green     #4F7357;
+@define-color blue      #336B84;
+@define-color purple    #7A4765;
+@define-color gold      #8C6F2F;

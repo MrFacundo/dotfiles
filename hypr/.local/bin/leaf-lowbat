@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Low battery notifications. Runs as a user service; see
+# arch-hypr/.config/systemd/user/leaf-lowbat.service.
+#
+# wayle's battery module colours itself from its `thresholds`, which is a
+# display rule and sends nothing, so the warning is raised here.
+set -uo pipefail
+
+INTERVAL="${LEAF_LOWBAT_INTERVAL:-60}"
+# descending: the first level a reading falls below is the one that fires
+LEVELS=(20 10 5)
+
+bat_path() {
+  local d
+  for d in /sys/class/power_supply/BAT*; do
+    [ -r "$d/capacity" ] && { echo "$d"; return 0; }
+  done
+  return 1
+}
+
+BAT="$(bat_path)" || {
+  echo "no battery found; nothing to watch" >&2
+  exit 0
+}
+
+notified=""
+while :; do
+  capacity="$(cat "$BAT/capacity" 2>/dev/null || echo 100)"
+  status="$(cat "$BAT/status" 2>/dev/null || echo Unknown)"
+
+  if [ "$status" = Discharging ]; then
+    for level in "${LEVELS[@]}"; do
+      if [ "$capacity" -le "$level" ]; then
+        if [ "$notified" != "$level" ]; then
+          notified="$level"
+          urgency=normal
+          [ "$level" -le 10 ] && urgency=critical
+          notify-send -a leaf-lowbat -u "$urgency" \
+            -i battery-caution \
+            "Battery at ${capacity}%" "Discharging. Connect a charger."
+        fi
+        break
+      fi
+    done
+  else
+    # charging or full: arm the warnings again
+    notified=""
+  fi
+
+  sleep "$INTERVAL"
+done

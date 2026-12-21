@@ -4,8 +4,6 @@
 #   ./scripts/install-plasmoids.sh            install or upgrade to the pinned tags
 #   ./scripts/install-plasmoids.sh --force    reinstall even when the version matches
 #
-# Called by scripts/install.sh (Arch) and ubuntu/30-configure.sh (Neon).
-#
 # A widget is just a directory under ~/.local/share/plasma/plasmoids/, so this
 # is not stowed: kpackagetool6 deletes and re-extracts that directory on every
 # upgrade, which would replace the stow symlinks with real files.

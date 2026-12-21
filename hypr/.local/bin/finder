@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Fuzzy file and directory finder.
+#
+#   finder [dir]     search under dir, the working directory by default
+#   finder --print   print the selection instead of opening it
+#
+# A directory opens in yazi, a file in $EDITOR. --print is for a shell
+# function that wants to cd:
+#
+#   f() { local p; p="$(finder --print "$@")" && [ -n "$p" ] &&
+#         { [ -d "$p" ] && cd "$p" || ${EDITOR:-nvim} "$p"; }; }
+set -uo pipefail
+
+print_only=0
+[ "${1:-}" = "--print" ] && { print_only=1; shift; }
+root="${1:-.}"
+
+command -v fzf >/dev/null || { echo "fzf is not installed" >&2; exit 1; }
+
+# %y is the entry type, %p the path: one find run classifies everything,
+# without a stat per result. The tab is the column split, and no path can
+# hold one. The icons are literal characters: awk has no \u escape.
+selected="$(
+  find -L "$root" -maxdepth 4 \
+    \( -name .git -o -name node_modules -o -name .cache \) -prune -o \
+    -printf '%y\t%p\n' 2>/dev/null |
+    awk -F'\t' '
+      $1 == "d" && $2 != "." { print "\t" $2 }
+      $1 == "f"              { print "󰈚\t" $2 }
+      $1 == "l"              { print "\t" $2 }
+    ' |
+    fzf --style full \
+      --height 50% \
+      --layout reverse \
+      --border \
+      --prompt '🔍 Finder: ' \
+      --delimiter '\t' \
+      --with-nth 1,2 \
+      --preview 'p={2}; if [ -d "$p" ]; then ls -A "$p"; else head -200 "$p"; fi' \
+      --preview-window right,55%,border-left
+)" || exit 0
+
+[ -n "$selected" ] || exit 0
+path="${selected#*$'\t'}"
+
+if [ "$print_only" -eq 1 ]; then
+  printf '%s\n' "$path"
+  exit 0
+fi
+
+if [ -d "$path" ]; then
+  exec "${FILEMANAGER:-yazi}" "$path"
+else
+  exec "${EDITOR:-nvim}" "$path"
+fi

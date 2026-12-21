@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Leaf light/dark switch for the shell and for applications.
+#
+#   leaf-theme            toggle
+#   leaf-theme dark       force dark
+#   leaf-theme light      force light
+#   leaf-theme apply      re-apply the stored mode (login, after a restart)
+#   leaf-theme status     print the mode
+#   leaf-theme status -i  print the bar glyph
+#
+# The mode is held in gsettings, where xdg-desktop-portal publishes it as
+# org.freedesktop.appearance color-scheme. Ghostty, Firefox, VS Code and
+# GTK4 applications read that and follow on their own.
+set -uo pipefail
+
+WALKER_THEME="$HOME/.config/walker/themes/leaf"
+
+palette_dark() {
+  bg="#272727"; surface="#2E2C2F"; elevated="#3A383C"
+  fg="#E0E0D8"; fg_muted="#A6ACBA"
+  primary="#6E9576"; red="#DA4453"; yellow="#C5A970"
+  green="#6E9576"; blue="#4C93AF"
+  gtk_theme="Adwaita-dark"; scheme="prefer-dark"; glyph="󰖔"
+}
+
+palette_light() {
+  bg="#E0E0D8"; surface="#D4D4CB"; elevated="#C4C4BA"
+  fg="#272727"; fg_muted="#5C5C55"
+  primary="#4F7357"; red="#B03543"; yellow="#8C6F2F"
+  green="#4F7357"; blue="#336B84"
+  gtk_theme="Adwaita"; scheme="prefer-light"; glyph="󰖙"
+}
+
+current_mode() {
+  case "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" in
+  *prefer-light*) echo light ;;
+  *) echo dark ;;
+  esac
+}
+
+apply() {
+  local mode="$1"
+  case "$mode" in
+  light) palette_light ;;
+  *) mode=dark; palette_dark ;;
+  esac
+
+  # desktop-wide preference. The portal turns this into
+  # org.freedesktop.appearance, which is what applications watch.
+  gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+  gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
+
+  # GTK3 reads neither; it takes the ini file and re-reads it on change.
+  local gtk3="$HOME/.config/gtk-3.0/settings.ini" prefer=0
+  [ "$mode" = dark ] && prefer=1
+  mkdir -p "${gtk3%/*}"
+  [ -f "$gtk3" ] || printf '[Settings]\n' >"$gtk3"
+  set_ini "$gtk3" gtk-theme-name "$gtk_theme"
+  set_ini "$gtk3" gtk-application-prefer-dark-theme "$prefer"
+
+  # wayle keeps these in ~/.config/wayle/runtime.toml and recompiles its
+  # stylesheet, so the bar and its dropdowns change without a restart.
+  if command -v wayle >/dev/null; then
+    wayle config set styling.palette.bg "$bg" >/dev/null
+    wayle config set styling.palette.surface "$surface" >/dev/null
+    wayle config set styling.palette.elevated "$elevated" >/dev/null
+    wayle config set styling.palette.fg "$fg" >/dev/null
+    wayle config set styling.palette.fg-muted "$fg_muted" >/dev/null
+    wayle config set styling.palette.primary "$primary" >/dev/null
+    wayle config set styling.palette.red "$red" >/dev/null
+    wayle config set styling.palette.yellow "$yellow" >/dev/null
+    wayle config set styling.palette.green "$green" >/dev/null
+    wayle config set styling.palette.blue "$blue" >/dev/null
+  fi
+
+  # walker reads its stylesheet at launch; style.css imports colors.css,
+  # which is this link. The theme directory is a real one, so the link is
+  # made inside it and the repository keeps both palettes.
+  if [ -d "$WALKER_THEME" ]; then
+    ln -sfn "colors-$mode.css" "$WALKER_THEME/colors.css"
+  fi
+
+  # window borders
+  if command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    hyprctl keyword general:col.active_border "rgba(${primary#\#}ff)" >/dev/null
+    hyprctl keyword general:col.inactive_border "rgba(${elevated#\#}ff)" >/dev/null
+  fi
+
+  command -v notify-send >/dev/null &&
+    notify-send -a leaf-theme -i preferences-desktop-theme "Leaf $mode"
+  echo "$mode"
+}
+
+# Replace key=value in an ini file, appending it when it is not there yet.
+set_ini() {
+  local file="$1" key="$2" value="$3"
+  if grep -qE "^$key=" "$file"; then
+    sed -i "s|^$key=.*|$key=$value|" "$file"
+  else
+    printf '%s=%s\n' "$key" "$value" >>"$file"
+  fi
+}
+
+case "${1:-toggle}" in
+toggle)
+  [ "$(current_mode)" = dark ] && apply light || apply dark
+  ;;
+dark | light) apply "$1" ;;
+apply) apply "$(current_mode)" ;;
+status)
+  mode="$(current_mode)"
+  case "${2:-}" in
+  -i | --icon) [ "$mode" = dark ] && echo "󰖔" || echo "󰖙" ;;
+  *) echo "$mode" ;;
+  esac
+  ;;
+*)
+  sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  exit 1
+  ;;
+esac

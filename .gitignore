@@ -17,3 +17,5 @@ home/.config/cliamp/.env
 plasma-org.kde.plasma.desktop-appletsrc
 kdeglobals
 kwinrulesrc
+
+*.env

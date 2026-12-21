@@ -17,9 +17,7 @@ root="${1:-.}"
 
 command -v fzf >/dev/null || { echo "fzf is not installed" >&2; exit 1; }
 
-# %y is the entry type, %p the path: one find run classifies everything,
-# without a stat per result. The tab is the column split, and no path can
-# hold one. The icons are literal characters: awk has no \u escape.
+# %y is the entry type, %p the path; the tab is the column split
 selected="$(
   find -L "$root" -maxdepth 4 \
     \( -name .git -o -name node_modules -o -name .cache \) -prune -o \

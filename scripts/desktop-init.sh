@@ -3,8 +3,7 @@
 # Moves all windows of a given resourceClass to a monitor.
 # target: "builtin" (the laptop panel, connector name starting with eDP)
 #         or "primary" (the other connected monitor).
-# Retries for a few seconds in the background since apps can take a while
-# to create their window after being launched.
+# retries in the background: a window can take seconds to appear
 move_window_to() {
     local resourceClass="$1" target="$2"
     (
@@ -64,7 +63,6 @@ move_window_to "firefox" "primary"
 sleep 2
 qdbus org.kde.KWin /KWin org.kde.KWin.setCurrentDesktop 5
 sleep 1
-#ghostty -e "nchat" &
 #sleep 1
 ghostty -e "cliamp" &
 move_window_to "com.mitchellh.ghostty" "primary"

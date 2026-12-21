@@ -1,9 +1,8 @@
 #!/bin/bash
 # Oh My Zsh, its plugins and the Nerd Fonts. Safe to re-run.
 #
-# RUNZSH=no keeps the installer from dropping into a new shell and stalling
-# install.sh; CHSH=no leaves the login shell alone (install.sh re-execs zsh
-# itself). Both can be overridden from the environment.
+# RUNZSH=no keeps the installer from dropping into a new shell; CHSH=no leaves
+# the login shell to install.sh. Both can be overridden from the environment.
 
 set -euo pipefail
 
@@ -48,7 +47,7 @@ FONT_DIR="$HOME/.local/share/fonts"
 
 if [ -d "$FONT_SRC" ] && [ -n "$(ls -A "$FONT_SRC" 2>/dev/null)" ]; then
   mkdir -p "$FONT_DIR"
-  # -u: only copy fonts that are new or newer, so re-runs are cheap.
+  # -u: only new or newer fonts, so re-runs are cheap
   cp -u "$FONT_SRC"/* "$FONT_DIR"/
   if command -v fc-cache >/dev/null 2>&1; then
     fc-cache -f "$FONT_DIR" >/dev/null

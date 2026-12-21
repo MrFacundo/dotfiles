@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Removes symlinks in $HOME that point into this repo but no longer resolve,
-# and only when another stow package now holds the same path: what a file
-# moved between packages leaves behind on a machine that pulls the move. The
-# stow step then recreates them from the package that owns the file.
-#
-# Broken links whose file is gone from the repo entirely are left alone.
+# Removes symlinks in $HOME that point into this repo, no longer resolve, and
+# whose path another stow package now holds: what a file moved between packages
+# leaves behind. Links whose file left the repo entirely are kept.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,7 +12,7 @@ removed=0
 kept=0
 while IFS= read -r -d '' link; do
   target="$(readlink "$link")"
-  # realpath -m normalises ../ without needing the path to exist
+  # -m normalises ../ without needing the path to exist
   abs="$(realpath -m "$(dirname "$link")/$target")"
   case "$abs" in
   "$DOTFILES_DIR"/*) ;;

@@ -4,13 +4,11 @@
 #   ./scripts/install-plasmoids.sh            install or upgrade to the pinned tags
 #   ./scripts/install-plasmoids.sh --force    reinstall even when the version matches
 #
-# A widget is just a directory under ~/.local/share/plasma/plasmoids/, so this
-# is not stowed: kpackagetool6 deletes and re-extracts that directory on every
-# upgrade, which would replace the stow symlinks with real files.
+# Not stowed: kpackagetool6 re-extracts the widget directory on every upgrade,
+# replacing the stow symlinks with real files.
 #
-# The tags are pinned on purpose. home/.config/plasma-org.kde.plasma.desktop-appletsrc
-# stores each widget's settings by config key; a widget that renames a key
-# upstream comes back with its defaults.
+# Tags are pinned because widget settings are stored by config key: a renamed
+# key upstream comes back with its defaults.
 #
 # To bump one, check the newest tag first - these repos do not sort
 # lexicographically (v3.14 is newer than v3.6):
@@ -76,7 +74,7 @@ main() {
       continue
     fi
 
-    # Every one of these keeps the plasmoid under package/, but do not rely on it.
+    # these all keep the plasmoid under package/, but do not rely on it
     pkgdir="$tmp/$id/package"
     if [ ! -f "$pkgdir/metadata.json" ]; then
       pkgdir="$(dirname "$(find "$tmp/$id" -name metadata.json -print -quit)")"

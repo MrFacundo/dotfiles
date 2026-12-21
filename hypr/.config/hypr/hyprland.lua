@@ -1,7 +1,5 @@
 -- Hyprland — Leaf Dark.
--- Keybinds mirror the map in home/.config/kglobalshortcutsrc.
 -- Palette: ../../../leafcolors.md
--- Hyprland 0.57 dropped hyprlang configs; this is the Lua format.
 
 ---------------------
 ---- MONITORS -------
@@ -9,7 +7,7 @@
 
 hl.monitor({
     output   = "",
-    mode     = "preferred",
+    mode     = "1920x1080@60",
     position = "auto",
     scale    = 1,
 })
@@ -18,7 +16,6 @@ hl.monitor({
 ---- PROGRAMS -------
 ---------------------
 
--- The repo checkout: this file is stowed, so its symlink points back into it.
 local function dotfiles_dir()
     local env = os.getenv("DOTFILES_DIR")
     if env and env ~= "" then return env end
@@ -28,7 +25,7 @@ local function dotfiles_dir()
         local resolved = pipe:read("*l")
         pipe:close()
         local repo = resolved and
-            resolved:match("^(.*)/arch%-hypr/%.config/hypr/hyprland%.lua$")
+            resolved:match("^(.*)/hypr/%.config/hypr/hyprland%.lua$")
         if repo then return repo end
     end
     return home .. "/dotfiles"
@@ -36,7 +33,7 @@ end
 
 local scripts     = dotfiles_dir() .. "/scripts"
 
--- The run_* scripts open ghostty themselves; `terminal -e` would nest two.
+-- run_* scripts open ghostty themselves
 local terminal    = "ghostty"
 local fileManager = scripts .. "/run_yazi.sh"
 local editor      = scripts .. "/run_nvim.sh"
@@ -59,10 +56,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-    -- re-applies the stored light/dark mode to walker and the GTK files
     hl.exec_cmd("leaf-theme apply")
     hl.exec_cmd("systemctl --user start leaf-lowbat.service")
-    -- no Plasma session here, so kdeconnect's daemon needs starting
     hl.exec_cmd("sh -c '[ -x /usr/lib/kdeconnectd ] && exec /usr/lib/kdeconnectd'")
 end)
 
@@ -93,7 +88,6 @@ hl.config({
         border_size = 2,
 
         col = {
-            -- sage active, elevated inactive
             active_border   = "rgba(6E9576ff)",
             inactive_border = "rgba(3A383Cff)",
         },
@@ -105,7 +99,6 @@ hl.config({
     },
 
     decoration = {
-        -- window corner rounding
         rounding       = 8,
         rounding_power = 2,
 
@@ -119,7 +112,6 @@ hl.config({
             color        = 0x55000000,
         },
 
-        -- background blur behind translucent surfaces
         blur = {
             enabled  = true,
             size     = 6,
@@ -161,7 +153,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 4, bezier = "leaf",
 
 hl.config({
     input = {
-        -- Ctrl+Space does the same, bound below: xkb has no option for it.
+        -- Ctrl+Space is bound below too; xkb has no such option.
         kb_layout  = "us,pt",
         kb_options = "grp:alt_space_toggle",
 
@@ -199,14 +191,14 @@ hl.bind(mod .. " + N",           hl.dsp.exec_cmd(scripts .. "/nextWallpaper.sh")
 hl.bind(mod .. " + M",           hl.dsp.exec_cmd(scripts .. "/music-init.sh"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(terminal .. " -e htop"))
 
--- keyboard layout. No xkb dispatcher in 0.57; "all" keeps every keyboard in step.
+-- "all" keeps every keyboard in step
 hl.bind("CTRL + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 
--- runner + clipboard history
+-- runner, clipboard history
 hl.bind(mod .. " + Space", hl.dsp.exec_cmd(menu))
 hl.bind("ALT + C",         hl.dsp.exec_cmd(clipboard))
 
--- light/dark switch, the same command the bar button runs
+-- light/dark switch
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("leaf-theme toggle"))
 
 -- session
@@ -220,7 +212,7 @@ hl.bind(mod .. " + CTRL + Escape", hl.dsp.window.kill())
 hl.bind(mod .. " + F",            hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind(mod .. " + SHIFT + F",    hl.dsp.window.float({ action = "toggle" }))
 hl.bind("ALT + Tab",              hl.dsp.window.cycle_next())
--- `next = false` is inferred: dispatcher arguments are not validated.
+-- dispatcher arguments are not validated, so `next = false` is inferred
 hl.bind("ALT + SHIFT + Tab",      hl.dsp.window.cycle_next({ next = false }))
 
 -- focus (Meta+arrows)
@@ -278,7 +270,7 @@ hl.bind("XF86AudioPrev",       hl.dsp.exec_cmd("playerctl previous"),   { locked
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
--- notifications: wayle is the daemon, a second one cannot take the bus name.
+-- wayle holds the notification bus name
 hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("wayle notify dnd"))
 
 ---------------------
@@ -313,8 +305,7 @@ hl.window_rule({
     float = true,
 })
 
--- Namespaces as `hyprctl layers` reports them; the wayle bar is suffixed
--- with the monitor name.
+-- namespaces as `hyprctl layers` reports them
 hl.layer_rule({
     name  = "blur-walker",
     match = { namespace = "^walker$" },
@@ -333,5 +324,5 @@ hl.layer_rule({
 ---- LOCAL ----------
 ---------------------
 
--- Per-machine overrides, untracked. require() skips ~/.config/hypr.
+-- per-machine overrides, untracked
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/local.lua")

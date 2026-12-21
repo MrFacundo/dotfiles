@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Low battery notifications. Runs as a user service; see
-# arch-hypr/.config/systemd/user/leaf-lowbat.service.
+# Low battery notifications. Runs as a user service.
 #
-# wayle's battery module colours itself from its `thresholds`, which is a
-# display rule and sends nothing, so the warning is raised here.
+# wayle's battery `thresholds` only colour the module, so the warning is
+# raised here.
 set -uo pipefail
 
 INTERVAL="${LEAF_LOWBAT_INTERVAL:-60}"
-# descending: the first level a reading falls below is the one that fires
+# descending: the first level a reading falls below fires
 LEVELS=(20 10 5)
 
 bat_path() {
@@ -43,7 +42,6 @@ while :; do
       fi
     done
   else
-    # charging or full: arm the warnings again
     notified=""
   fi
 

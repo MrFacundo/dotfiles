@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host-side launcher: serve provision.sh, zero-touch install, boot. The guest
-# finishes itself on first boot; follow it with
-#   journalctl -M <guest> -fu hypr-firstboot
+# finishes itself on first boot; watch it with
+#   virt-viewer --connect qemu:///system <guest>
 # VM= picks the domain name, DOTFILES= the checkout shared into the guest.
 set -euo pipefail
 
@@ -18,24 +18,25 @@ DOTFILES="${DOTFILES:-$HOME/dotfiles}"               # shared into the guest
 ISO="${ISO:-$D/archlinux-x86_64.iso}"
 
 command -v virt-install >/dev/null || { echo "virt-install missing; run setup first"; exit 1; }
-ip -4 addr show virbr0 | grep -q "$GW" || { echo "libvirt 'default' network is not up"; exit 1; }
+# libvirtd is socket-activated: nothing autostarts the network until asked
+if ! ip -4 addr show virbr0 2>/dev/null | grep -q "$GW"; then
+  sudo virsh net-start default >/dev/null 2>&1 || true
+  ip -4 addr show virbr0 2>/dev/null | grep -q "$GW" || {
+    echo "libvirt 'default' network is not up; try: sudo virsh net-start default"; exit 1; }
+fi
 
 sudo mkdir -p "$D"
-# An interrupted download leaves a truncated file that bsdtar cannot read, so
-# the ISO is checked, not merely tested for existence. Downloads go to .part
-# and are moved into place only when complete.
+# an interrupted download leaves a truncated ISO that bsdtar cannot read
 if ! sudo bsdtar -tf "$ISO" 2>/dev/null | grep -q 'arch/boot/x86_64/vmlinuz-linux'; then
   echo "fetching the Arch ISO"
-  # a partial file becomes the resume target rather than a blocker
   [[ -f $ISO ]] && sudo mv "$ISO" "$ISO.part" || true
   sudo curl -fL --retry 3 -C - --progress-bar -o "$ISO.part" \
     https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso
   sudo mv "$ISO.part" "$ISO"
 fi
 
-# kernel + initramfs for direct boot; libarchive needs no mount. The files
-# come out read-only, so a stale extraction from a bad ISO would survive and
-# qemu would reject the kernel: clear it first, then check the boot header.
+# kernel + initramfs for direct boot. Extracted read-only, so a stale copy
+# from a bad ISO would survive: clear it, then check the boot header.
 KERNEL="$D/arch/boot/x86_64/vmlinuz-linux"
 INITRD="$D/arch/boot/x86_64/initramfs-linux.img"
 sudo rm -rf "$D/arch"
@@ -54,22 +55,37 @@ if ! ss -ltn "sport = :$PORT" | grep -q "$GW"; then
 fi
 trap 'pkill -f "http.server $PORT" || true' EXIT
 
+# virt-install refuses to reuse the disk of a domain that still exists
+if sudo virsh --connect qemu:///system dominfo "$VM" >/dev/null 2>&1; then
+  state=$(sudo virsh --connect qemu:///system domstate "$VM")
+  if [[ $state != "shut off" ]]; then
+    echo "domain '$VM' is $state; stop it first: virsh --connect qemu:///system destroy $VM" >&2
+    exit 1
+  fi
+  echo "removing the leftover '$VM' domain"
+  # not --remove-all-storage: the attached ISO counts as a disk
+  sudo virsh --connect qemu:///system undefine "$VM" --nvram
+  sudo rm -f "$D/$VM.qcow2"
+fi
+
+# no gl.enable: qemu:///system cannot open an EGL render node.
+# --install, not --boot kernel=: virt-install 4.x counts only the former as an
+# install method. Secure Boot off: the installed systemd-boot is unsigned.
 sudo virt-install --connect qemu:///system --name "$VM" \
   --memory "$RAM" --vcpus "$CPUS" --cpu host-passthrough --machine q35 \
   --osinfo archlinux \
-  --boot uefi,kernel="$KERNEL",initrd="$INITRD",kernel_args="archisobasedir=arch archisolabel=$LABEL script=http://$GW:$PORT/provision.sh console=tty0" \
+  --boot uefi,firmware.feature0.name=secure-boot,firmware.feature0.enabled=no \
+  --install kernel="$KERNEL",initrd="$INITRD",kernel_args="archisobasedir=arch archisolabel=$LABEL script=http://$GW:$PORT/provision.sh console=tty0",kernel_args_overwrite=yes \
   --disk path="$D/$VM.qcow2",size="$SIZE",format=qcow2,bus=virtio \
   --disk path="$ISO",device=cdrom,bus=sata,readonly=on \
   --network network=default,model=virtio \
   --memorybacking access.mode=shared,source.type=memfd \
   --filesystem type=mount,accessmode=passthrough,driver.type=virtiofs,source.dir="$DOTFILES",target.dir=dotfiles \
-  # no gl.enable: qemu under qemu:///system cannot open an EGL render node,
-  # and the guest renders in software anyway
   --video virtio --graphics spice,listen=none \
   --console pty,target_type=serial \
-  --wait -1 --noautoconsole
+  --noreboot --wait -1 --noautoconsole
 
-# guest powered itself off after install: drop ISO + kernel override, boot for real
+# drop the ISO and kernel override, boot for real
 sudo virt-xml "$VM" --edit --boot kernel=,initrd=,kernel_args=
 sudo virt-xml "$VM" --remove-device --disk target=sda || true
 sudo virsh start "$VM"

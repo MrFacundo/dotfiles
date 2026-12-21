@@ -148,11 +148,11 @@ setup_login_shell() {
 
 install_pacman_packages() {
   echo "==> Updating system and installing pacman packages (sudo may prompt for password)"
-  # A stale keyring makes every signature check fail on a long-unused install.
+  # a stale keyring fails every signature check
   sudo pacman -Sy --needed --noconfirm archlinux-keyring ||
     echo "    keyring refresh failed; continuing"
 
-  # pacman aborts the whole transaction over one unknown package.
+  # pacman aborts the whole transaction over one unknown name
   local p
   local -a available=() unavailable=()
   for p in "${pacman_pkgs[@]}"; do
@@ -281,7 +281,7 @@ gh_auth_login() {
 
 install_lazyvim() {
   echo "==> Installing LazyVim starter into ~/.config/nvim"
-  # Moving a stowed ~/.config/nvim aside would break its symlinks.
+  # moving a stowed ~/.config/nvim aside would break its symlinks
   if [ -f "$HOME/.config/nvim/lua/config/lazy.lua" ]; then
     echo "LazyVim already installed"
     return 0
@@ -316,7 +316,7 @@ update_kwinrc() {
 import sys
 from configparser import ConfigParser
 path = sys.argv[1]
-# KDE writes duplicate keys and inline '[' in values; strict parsing raises.
+# KDE writes duplicate keys and inline '[' in values
 cfg = ConfigParser(strict=False, interpolation=None)
 # preserve key case
 cfg.optionxform = str
@@ -408,7 +408,6 @@ setup_firefox_config() {
       ln -s "$PROFILE" "$DEST"
     fi
 
-    # Enable custom CSS support
     echo "==> Enabling custom CSS in Firefox profile"
     USER_JS="$PROFILE/user.js"
     touch "$USER_JS" # Ensure file exists
@@ -425,8 +424,7 @@ setup_firefox_config() {
 }
 
 install_plasmoids() {
-  # Third-party Plasma widgets the stowed panel layout references; without
-  # them the panel comes back with "Widget unable to load" tiles.
+  # widgets the stowed panel layout references, or its tiles fail to load
   bash "$DOTFILES_DIR/scripts/install-plasmoids.sh" ||
     echo "    widget install failed; re-run: ./scripts/install-plasmoids.sh"
 }
@@ -437,8 +435,7 @@ run_stow() {
   BACKUP_DIR="$DOTFILES_DIR/.stow_backups/$(date +%s)"
   mkdir -p "$BACKUP_DIR"
 
-  # Files KDE, LazyVim and zsh create on first run; stow refuses to
-  # overwrite them.
+  # created on first run; stow refuses to overwrite them
   paths=(
     "$HOME/.config/dolphinrc"
     "$HOME/.config/kglobalshortcutsrc"
@@ -453,7 +450,7 @@ run_stow() {
 
   for p in "${paths[@]}"; do
     [ -e "$p" ] || continue
-    # Without a replacement in the repo the file would just disappear.
+    # without a replacement in the repo the file would disappear
     if [ ! -e "$DOTFILES_DIR/kde${p#$HOME}" ] &&
       [ ! -e "$DOTFILES_DIR/shared${p#$HOME}" ]; then
       echo "Keeping $p (not in the repo)"
@@ -520,8 +517,7 @@ setup_spicetify() {
     sudo chown -R "$USER:$USER" "$spotify_dir"
   fi
 
-  # The committed config-xpui.ini bakes in prefs_path/spotify_path from
-  # whichever machine last ran this; correct both for the current host.
+  # the committed config-xpui.ini bakes in another machine's paths
   local config_ini="$HOME/.config/spicetify/config-xpui.ini"
   local prefs="$HOME/.config/spotify/prefs"
   if [ -f "$config_ini" ]; then
@@ -544,7 +540,7 @@ setup_spicetify() {
 enable_services() {
   echo "==> Services"
 
-  # `systemctl enable` on a missing unit fails the run.
+  # `systemctl enable` on a missing unit fails the run
   has_unit() { systemctl list-unit-files --no-legend "$1" 2>/dev/null | grep -q .; }
 
   local unit

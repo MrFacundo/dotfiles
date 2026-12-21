@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Runs INSIDE the Arch live ISO, through make-vm.sh's script= kernel
-# parameter. Wipes the target disk, installs a minimal Arch, and arms a
-# one-shot unit that runs scripts/install-hypr.sh on the first boot, which is
-# where the desktop package list lives. Bare metal runs it by hand:
+# Runs INSIDE the Arch live ISO, through make-vm.sh's script= kernel parameter.
+# Wipes the target disk, installs a minimal Arch, and arms a one-shot unit that
+# runs scripts/install-hypr.sh on the first boot. Bare metal runs it by hand:
 #
 #   curl -fLO https://raw.githubusercontent.com/MrFacundo/dotfiles/main/scripts/vm/provision.sh
 #   DISK=/dev/nvme0n1 bash provision.sh
@@ -32,7 +31,7 @@ case "$(grep -m1 '^vendor_id' /proc/cpuinfo)" in
 *) ucode=intel-ucode ;;
 esac
 
-# mesa covers every open stack; the vulkan driver is per vendor.
+# the vulkan driver is per vendor
 gpu_pkgs=(mesa)
 guest_pkgs=()
 if systemd-detect-virt --quiet; then
@@ -61,18 +60,18 @@ mount --mkdir "$esp" /mnt/boot
 
 # ---------------------------------------------------------------- base
 
-# Only what is needed to boot, reach the network and run the installer.
+# only what is needed to boot, reach the network and run the installer
 pacstrap -K /mnt \
   base linux linux-firmware "$ucode" \
   networkmanager openssh sudo git base-devel man-db vim \
   "${gpu_pkgs[@]}" ${guest_pkgs[@]+"${guest_pkgs[@]}"}
 
 genfstab -U /mnt >>/mnt/etc/fstab
-# the dotfiles share make-vm.sh attaches; nofail keeps boot working without it
+# nofail keeps boot working without the share
 if systemd-detect-virt --quiet; then
   echo 'dotfiles /mnt/dotfiles virtiofs defaults,nofail 0 0' >>/mnt/etc/fstab
   mkdir -p /mnt/mnt/dotfiles
-  # mounted here too, so the chroot below can clone from it
+  # mounted here too, so the chroot can clone from it
   mount -t virtiofs dotfiles /mnt/mnt/dotfiles || true
 fi
 
@@ -96,9 +95,7 @@ chmod 440 /etc/sudoers.d/wheel
 # qemu-guest-agent is D-Bus activated and has no [Install] section
 systemctl enable NetworkManager sshd serial-getty@ttyS0
 
-# the installer's `systemctl --user` calls need the user manager up. loginctl
-# needs a running logind, which the chroot has not got: write the flag file
-# logind itself reads at boot.
+# loginctl needs a logind the chroot has not got, so write its flag file
 install -d /var/lib/systemd/linger
 touch "/var/lib/systemd/linger/$USER"
 
@@ -110,21 +107,20 @@ printf 'default arch\ntimeout 1\nconsole-mode max\n' >/boot/loader/loader.conf
   echo 'linux   /vmlinuz-linux'
   [ -f "/boot/$UCODE.img" ] && echo "initrd  /$UCODE.img"
   echo 'initrd  /initramfs-linux.img'
-  echo 'options root=LABEL=root rw console=tty0 console=ttyS0,115200'
+  # the last console= is /dev/console, where the firstboot unit prints
+  echo 'options root=LABEL=root rw console=ttyS0,115200 console=tty0'
 } >/boot/loader/entries/arch.conf
 
-# virtio-gpu may not give a working GL stack, and sddm never reads
-# ~/.bash_profile
+# virtio-gpu may not give a working GL stack, and sddm ignores ~/.bash_profile
 if systemd-detect-virt --quiet; then
   echo 'WLR_RENDERER_ALLOW_SOFTWARE=1' >>/etc/environment
 fi
 
 # --- the dotfiles checkout --------------------------------------------------
-# The attached share when there is one, so an uncommitted branch can be
-# tested; GitHub otherwise. Either way a real clone the installer can stow.
+# the attached share when there is one, so an uncommitted branch can be tested
 cloned=0
 if [ -d /mnt/dotfiles/.git ]; then
-  # the share is owned by another uid, which git refuses to read by default
+  # the share is owned by another uid, which git refuses by default
   if sudo -u "$USER" git -c safe.directory='*' clone /mnt/dotfiles \
     "/home/$USER/dotfiles"; then
     sudo -u "$USER" git -C "/home/$USER/dotfiles" remote set-url origin "$REPO"
@@ -154,9 +150,9 @@ StandardOutput=journal+console
 StandardError=journal+console
 TimeoutStartSec=infinity
 ExecStart=/home/$USER/dotfiles/scripts/install-hypr.sh
-# once, then hand the machine to sddm
-ExecStartPost=/usr/bin/systemctl disable hypr-firstboot.service
-ExecStartPost=/usr/bin/systemctl reboot
+# once, then hand the machine to sddm; + runs these as root despite User=
+ExecStartPost=+/usr/bin/systemctl disable hypr-firstboot.service
+ExecStartPost=+/usr/bin/systemctl reboot
 
 [Install]
 WantedBy=multi-user.target

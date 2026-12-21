@@ -11,8 +11,7 @@ README="$SCRIPT_DIR/../README.md"
 pacman_list="${pacman_pkgs[*]}"
 aur_list="${aur_pkgs[*]}"
 
-# Sourcing install-hypr.sh would run the installer; its package block is
-# array assignments only, so that slice alone is evaluated.
+# sourcing install-hypr.sh would run it, so only its package block is evaluated
 hypr_block="$(sed -n '/^# -* packages$/,/^# -* helpers$/p' "$SCRIPT_DIR/install-hypr.sh")"
 if [ -z "$hypr_block" ]; then
   echo "no package block found in install-hypr.sh; its banner comments changed" >&2
@@ -44,7 +43,7 @@ blocks = [
     ('Install AUR packages (Hyprland):', hypr_aur_list),
 ]
 
-# A silent no-op means the lists drift apart unnoticed.
+# a silent no-op would let the lists drift apart
 for heading, packages in blocks:
     pattern = r'### %s\n```sh\nyay -S [^`]*\n```' % re.escape(heading)
     replacement = '### %s\n```sh\nyay -S %s\n```' % (heading, packages)

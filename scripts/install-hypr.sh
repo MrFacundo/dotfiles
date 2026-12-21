@@ -8,8 +8,8 @@
 #   ./scripts/install-hypr.sh --only stow      run one step and stop
 #   ./scripts/install-hypr.sh --list           show the steps
 #
-# Every step is idempotent. The package lists are copied from
-# scripts/packages.sh, not sourced: the two desktops stay independent.
+# Every step is idempotent. Package lists are copied from scripts/packages.sh,
+# not sourced: the two desktops stay independent.
 
 set -euo pipefail
 
@@ -93,7 +93,7 @@ app_pkgs=(
   bluetui
 )
 
-# the command line, carried over from scripts/packages.sh
+# the command line
 cli_pkgs=(
   7zip
   aichat
@@ -132,9 +132,7 @@ cli_pkgs=(
   zsh
 )
 
-# graphical applications. The KDE ones are swapped for kf6-free equivalents:
-# gwenview -> imv, okular -> zathura, ktorrent -> qbittorrent. kdeconnect has
-# none and stays; hyprland.lua starts its daemon.
+# graphical applications
 gui_pkgs=(
   chromium
   firefox
@@ -160,20 +158,16 @@ aur_pkgs=(
   wlogout
   brave-bin
   cliamp
-  gowall
-  nchat
-  stremio
-  ventoy
   visual-studio-code-bin
 )
 
 flatpak_pkgs=(
   com.usebottles.bottles
   com.github.tchx84.Flatseal
+  com.stremio.Stremio
 )
 
-# Only the providers walker/config.toml queries. elephant-all-bin pulls all
-# 26, including elephant-protonpass-bin and its source build.
+# only the providers walker/config.toml queries; elephant-all-bin pulls all 26
 elephant_pkgs=(
   elephant-bin
   elephant-desktopapplications-bin
@@ -227,7 +221,16 @@ pacman_install() {
     echo "    (run 'sudo pacman -Sy' if the database is stale, or move them to aur_pkgs)"
   fi
   [ "${#available[@]}" -gt 0 ] || return 0
-  sudo pacman -S --needed --noconfirm "${available[@]}"
+  # one slow mirror aborts the whole transaction; the cache makes a retry cheap
+  local try
+  for try in 1 2 3; do
+    sudo pacman -S --needed --noconfirm --disable-download-timeout \
+      "${available[@]}" && return 0
+    echo "    pacman attempt $try failed; retrying in 10s"
+    sleep 10
+  done
+  echo "    pacman failed three times" >&2
+  return 1
 }
 
 has_unit() { systemctl list-unit-files --no-legend "$1" 2>/dev/null | grep -q .; }
@@ -243,6 +246,11 @@ preflight() {
     say "Installing prerequisites:$missing"
     sudo pacman -S --needed --noconfirm git curl sudo
   fi
+  # an interrupted pacman leaves the lock behind; a live one holds the file open
+  if [ -e /var/lib/pacman/db.lck ] && ! pgrep -x 'pacman|pacman-key' >/dev/null; then
+    say "Removing a stale pacman lock left by an interrupted run"
+    sudo rm -f /var/lib/pacman/db.lck
+  fi
   if [ -z "${DOTFILES_SUDO_KEEPALIVE_PID:-}" ]; then
     sudo -v
     (
@@ -257,7 +265,7 @@ preflight() {
 
 install_pacman_packages() {
   say "Repository packages"
-  # A stale keyring makes every signature check fail on a long-unused install.
+  # a stale keyring fails every signature check
   sudo pacman -Sy --needed --noconfirm archlinux-keyring ||
     echo "    keyring refresh failed; continuing"
   pacman_install "${hypr_pkgs[@]}" "${wayle_service_pkgs[@]}" \
@@ -268,8 +276,7 @@ install_pacman_packages() {
   fi
 }
 
-# .zshenv is what puts ~/.local/bin on PATH: finder, leaf-theme and
-# leaf-lowbat are unreachable without it.
+# .zshenv puts ~/.local/bin on PATH
 setup_login_shell() {
   say "Login shell"
   have zsh || sudo pacman -S --needed --noconfirm zsh
@@ -314,8 +321,8 @@ install_flatpak_packages() {
     sudo flatpak remote-add --if-not-exists flathub \
       https://dl.flathub.org/repo/flathub.flatpakrepo
   fi
-  flatpak install --noninteractive flathub "${flatpak_pkgs[@]}" ||
-    echo "    some flatpaks failed. Re-run: flatpak install flathub ${flatpak_pkgs[*]}"
+  sudo flatpak install --noninteractive flathub "${flatpak_pkgs[@]}" ||
+    echo "    some flatpaks failed. Re-run: sudo flatpak install flathub ${flatpak_pkgs[*]}"
 }
 
 install_yay() {
@@ -341,9 +348,11 @@ install_aur_packages() {
     say "yay not available; skipping AUR installs"
     return 0
   fi
-  # Two transactions: yay aborts the whole list on one failure.
+  # Two transactions: yay aborts the whole list on one failure. elephant first,
+  # or walker-bin's 'elephant' dependency is met by the source build, which
+  # conflicts with elephant-bin and takes every provider down with it.
   local group
-  for group in aur elephant; do
+  for group in elephant aur; do
     local -n pkgs="${group}_pkgs"
     say "AUR packages ($group): ${pkgs[*]}"
     yay -S --aur --needed --noconfirm --norebuild --noredownload \
@@ -367,9 +376,20 @@ run_stow() {
   say "Stowing ${STOW_PKGS[*]} into $HOME"
   have stow || sudo pacman -S --needed --noconfirm stow
 
-  # shared holds everything both desktops use; hypr only the Hyprland
-  # files. --adopt pulls a real file at one of our paths into the repo instead
-  # of aborting; git is the backup, and a fresh install has nothing to adopt.
+  # Written during this run -- oh-my-zsh and LazyVim create them -- so --adopt
+  # would pull them into the repo over the tracked version.
+  local backup="$DOTFILES_DIR/.stow_backups/$(date +%s)" p dest
+  for p in "$HOME/.zshrc" "$HOME/.config/nvim/lua/config/keymaps.lua"; do
+    [ -e "$p" ] && [ ! -L "$p" ] || continue
+    [ -e "$DOTFILES_DIR/shared${p#"$HOME"}" ] || [ -e "$DOTFILES_DIR/hypr${p#"$HOME"}" ] || continue
+    dest="$backup${p#"$HOME"}"
+    mkdir -p "$(dirname "$dest")"
+    cp -a "$p" "$dest"
+    rm -rf "$p"
+    echo "    removed $p (backup in $dest)"
+  done
+
+  # --adopt pulls a real file at one of our paths into the repo, git is the backup
   local pkg
   for pkg in "${STOW_PKGS[@]}"; do
     # .config/firefox is a link to the live profile, written by install.sh
@@ -390,8 +410,7 @@ run_stow() {
     fi
   done
 
-  # hyprland.lua ends with pcall(require, "local"): a stub for the
-  # per-machine monitor lines. Untracked on purpose.
+  # untracked stub for the per-machine overrides hyprland.lua loads last
   [ -e "$HOME/.config/hypr/local.lua" ] || {
     printf -- '-- Per-machine Hyprland overrides. Not tracked by the dotfiles repo.\n' \
       >"$HOME/.config/hypr/local.lua"
@@ -405,7 +424,6 @@ setup_elephant() {
     return 0
   fi
   say "Elephant (walker backend)"
-  # writes and enables the user unit, without starting it
   elephant service enable || true
   systemctl --user start elephant.service ||
     echo "    could not start elephant.service - check: systemctl --user status elephant"
@@ -426,12 +444,14 @@ enable_services() {
     if systemctl is-enabled --quiet "$unit" 2>/dev/null; then
       echo "    $unit already enabled"
     else
-      sudo systemctl enable --now "$unit" && echo "    enabled $unit" ||
+      # --no-block: a unit ordered after multi-user.target would wait on the
+      # hypr-firstboot unit running this script, and deadlock
+      sudo systemctl enable --now --no-block "$unit" && echo "    enabled $unit" ||
         echo "    could not enable $unit - check: systemctl status $unit"
     fi
   done
 
-  # user units: no sudo, and --now needs a session bus that may not be up
+  # user units: --now needs a session bus that may not be up
   systemctl --user daemon-reload 2>/dev/null || true
   for unit in "${user_units[@]}"; do
     if ! systemctl --user list-unit-files --no-legend "$unit" 2>/dev/null | grep -q .; then
@@ -477,8 +497,7 @@ enable_services() {
       echo "    enabled leaf-lowbat.service (user)"
   fi
 
-  # writes the GTK files, walker's colour link and the wayle palette, so
-  # nothing starts with a missing colors.css
+  # writes walker's colour link, so nothing starts with a missing colors.css
   if [ -x "$HOME/.local/bin/leaf-theme" ]; then
     "$HOME/.local/bin/leaf-theme" apply >/dev/null 2>&1 &&
       echo "    applied the stored light/dark mode"
@@ -492,8 +511,7 @@ setup_session() {
     return 0
   fi
 
-  # An older provision.sh autologged into Hyprland on tty1; that drop-in and
-  # a display manager would both claim the session.
+  # a tty1 autologin drop-in and a display manager both claim the session
   local autologin=/etc/systemd/system/getty@tty1.service.d/autologin.conf
   if [ -e "$autologin" ]; then
     sudo rm -f "$autologin"
@@ -501,7 +519,6 @@ setup_session() {
     echo "    removed the tty1 autologin drop-in"
   fi
 
-  # it also left an 'exec Hyprland' block in ~/.bash_profile
   if grep -q 'exec Hyprland' "$HOME/.bash_profile" 2>/dev/null; then
     cp -a "$HOME/.bash_profile" "$HOME/.bash_profile.pre-hypr"
     sed -i '/^if \[\[ -z \$WAYLAND_DISPLAY && \$(tty) == \/dev\/tty1 \]\]; then$/,/^fi$/d' \
@@ -530,8 +547,6 @@ Still manual:
     leafcolors.md; neither is scripted here
   - gh auth login, and kdeconnect pairing with the phone
   - the login shell changed to zsh: it takes effect at the next login
-  - inside a VM the wayle battery, brightness and bluetooth modules stay
-    empty: no battery, no backlight and no adapter are emulated
 EOT
 }
 

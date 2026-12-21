@@ -48,7 +48,7 @@ yay -S 7zip aichat bat bc bluetui bluez bluez-utils cava chromium clang cmake cm
 
 ### Install AUR packages:
 ```sh
-yay -S brave-bin cliamp gowall kwin-effects-forceblur kwin-effect-rounded-corners-git kwin-scripts-krohnkite-git nchat stremio ventoy visual-studio-code-bin
+yay -S brave-bin cliamp kwin-effects-forceblur kwin-effect-rounded-corners-git kwin-scripts-krohnkite-git visual-studio-code-bin
 ```
 
 ### Github setup
@@ -134,8 +134,8 @@ scripts/vm/make-vm.sh
 Serves `scripts/vm/provision.sh` to the Arch ISO over the libvirt bridge,
 which wipes `/dev/vda`, installs a minimal Arch, and arms a one-shot unit
 that runs `scripts/install-hypr.sh` on the guest's first boot. Nothing to
-type: the VM comes up as a finished desktop. Follow it with
-`journalctl -M <guest> -fu hypr-firstboot`.
+type: the VM comes up as a finished desktop. Watch it with
+`virt-viewer --connect qemu:///system <guest>`.
 
 Bare metal boots the same ISO and runs the same script by hand; the disk,
 the microcode and the GPU driver are detected rather than written down:
@@ -179,7 +179,7 @@ yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium 
 
 ### Install AUR packages (Hyprland):
 ```sh
-yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin gowall nchat stremio ventoy visual-studio-code-bin walker-bin wayle-bin wlogout
+yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin visual-studio-code-bin walker-bin wayle-bin wlogout
 ```
 
 Still manual after the script: the hyprpaper wallpaper paths

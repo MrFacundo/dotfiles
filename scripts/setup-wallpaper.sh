@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Puts every desktop (one per screen) on the slideshow wallpaper and makes
-# sure its folder list contains the wallpapers directory. Each screen keeps
-# its own wallpaper settings, so a screen Plasma has not seen before starts
-# on the default image. Needs a running plasmashell. Idempotent.
+# Puts every desktop on the slideshow wallpaper and adds the wallpapers
+# directory to its folder list. Each screen keeps its own settings. Needs a
+# running plasmashell. Idempotent.
 set -euo pipefail
 
 WALLPAPER_DIR="${WALLPAPER_DIR:-$HOME/wallpapers}/"

@@ -64,17 +64,14 @@ pacman_pkgs=(
 flatpak_pkgs=(
     com.usebottles.bottles
     com.github.tchx84.Flatseal
+    com.stremio.Stremio
 )
 
 aur_pkgs=(
     brave-bin
     cliamp
-    gowall
     kwin-effects-forceblur
     kwin-effect-rounded-corners-git
     kwin-scripts-krohnkite-git
-    nchat
-    stremio
-    ventoy
     visual-studio-code-bin
 )

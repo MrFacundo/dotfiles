@@ -182,6 +182,6 @@ yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium 
 yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin visual-studio-code-bin walker-bin wayle-bin wlogout
 ```
 
-Still manual after the script: the hyprpaper wallpaper paths
-(`scripts/setup-wallpaper.sh`), GTK/Qt theming through nwg-look and qt6ct,
+Still manual after the script: the wallpaper paths in
+`~/.config/hypr/hyprpaper.conf`, GTK/Qt theming through nwg-look and qt6ct,
 `gh auth login`, and kdeconnect pairing.

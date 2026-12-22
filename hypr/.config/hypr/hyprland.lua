@@ -16,27 +16,9 @@ hl.monitor({
 ---- PROGRAMS -------
 ---------------------
 
-local function dotfiles_dir()
-    local env = os.getenv("DOTFILES_DIR")
-    if env and env ~= "" then return env end
-    local home = os.getenv("HOME")
-    local pipe = io.popen("readlink -f " .. home .. "/.config/hypr/hyprland.lua 2>/dev/null")
-    if pipe then
-        local resolved = pipe:read("*l")
-        pipe:close()
-        local repo = resolved and
-            resolved:match("^(.*)/hypr/%.config/hypr/hyprland%.lua$")
-        if repo then return repo end
-    end
-    return home .. "/dotfiles"
-end
-
-local scripts     = dotfiles_dir() .. "/scripts"
-
--- run_* scripts open ghostty themselves
 local terminal    = "ghostty"
-local fileManager = scripts .. "/run_yazi.sh"
-local editor      = scripts .. "/run_nvim.sh"
+local fileManager = terminal .. " -e yazi"
+local editor      = terminal .. " -e nvim"
 local ide         = "code"
 local browser     = "firefox"
 local menu        = "walker"
@@ -185,10 +167,8 @@ hl.bind(mod .. " + Y",           hl.dsp.exec_cmd(fileManager))
 hl.bind(mod .. " + V",           hl.dsp.exec_cmd(editor))
 hl.bind(mod .. " + C",           hl.dsp.exec_cmd(ide))
 hl.bind(mod .. " + B",           hl.dsp.exec_cmd(browser))
-hl.bind(mod .. " + SHIFT + B",   hl.dsp.exec_cmd(scripts .. "/run_bluetui.sh"))
-hl.bind(mod .. " + A",           hl.dsp.exec_cmd(scripts .. "/run_translate.sh"))
-hl.bind(mod .. " + N",           hl.dsp.exec_cmd(scripts .. "/nextWallpaper.sh"))
-hl.bind(mod .. " + M",           hl.dsp.exec_cmd(scripts .. "/music-init.sh"))
+hl.bind(mod .. " + SHIFT + B",   hl.dsp.exec_cmd(terminal .. " -e bluetui"))
+hl.bind(mod .. " + A",           hl.dsp.exec_cmd(terminal .. " -e translate"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(terminal .. " -e htop"))
 
 -- "all" keeps every keyboard in step
@@ -215,17 +195,18 @@ hl.bind("ALT + Tab",              hl.dsp.window.cycle_next())
 -- dispatcher arguments are not validated, so `next = false` is inferred
 hl.bind("ALT + SHIFT + Tab",      hl.dsp.window.cycle_next({ next = false }))
 
--- focus (Meta+arrows)
-hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))
-hl.bind(mod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mod .. " + down",  hl.dsp.focus({ direction = "down" }))
-
--- move window (Meta+Shift+arrows)
-hl.bind(mod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
-hl.bind(mod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
-hl.bind(mod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
-hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+-- focus, move, resize on vim keys: Meta / Meta+Shift / Meta+Ctrl+Shift
+local vim_dirs = {
+    { key = "H", dir = "left",  x = -40, y = 0   },
+    { key = "J", dir = "down",  x = 0,   y = 40  },
+    { key = "K", dir = "up",    x = 0,   y = -40 },
+    { key = "L", dir = "right", x = 40,  y = 0   },
+}
+for _, d in ipairs(vim_dirs) do
+    hl.bind(mod .. " + " .. d.key,                hl.dsp.focus({ direction = d.dir }))
+    hl.bind(mod .. " + SHIFT + " .. d.key,        hl.dsp.window.move({ direction = d.dir }))
+    hl.bind(mod .. " + CTRL + SHIFT + " .. d.key, hl.dsp.window.resize({ x = d.x, y = d.y, relative = true }), { repeating = true })
+end
 
 -- workspaces 1-4
 for i = 1, 4 do

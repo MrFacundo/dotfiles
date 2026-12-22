@@ -38,7 +38,7 @@ alias dot='cd ~/dotfiles/ && gs'
 alias wttr='curl wttr.in/Lisbon'
 alias src='source ~/.zshrc'
 alias glow='glow -p'
-alias t='~/dotfiles/scripts/translate.sh'
+alias t='translate'
 alias ai='aichat -r general'
 alias update='sudo -v && yay -Syu --noconfirm --diffmenu=false --editmenu=false --cleanmenu=false --rebuild=no --sudoloop=true --cleanafter=true && sudo pacman -Scc --noconfirm && flatpak update -y'
 

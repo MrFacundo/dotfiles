@@ -292,7 +292,7 @@ setup_login_shell() {
   fi
 }
 
-# Super+V, run_nvim.sh and finder's fallback all open nvim.
+# Super+V and finder's fallback both open nvim.
 install_lazyvim() {
   say "LazyVim"
   if [ -f "$HOME/.config/nvim/lua/config/lazy.lua" ]; then
@@ -392,7 +392,7 @@ run_stow() {
   # --adopt pulls a real file at one of our paths into the repo, git is the backup
   local pkg
   for pkg in "${STOW_PKGS[@]}"; do
-    # .config/firefox is a link to the live profile, written by install.sh
+    # .config/firefox/chrome is linked into the profile by setup_firefox
     if (cd "$DOTFILES_DIR" && stow --no-folding --adopt \
       --ignore='^\.config/firefox$' -t "$HOME" "$pkg"); then
       echo "    stowed $pkg"
@@ -504,6 +504,106 @@ enable_services() {
   fi
 }
 
+# Links the repo's chrome/ into the Firefox profile and turns on userChrome.css.
+# Re-run by hand with --only firefox, e.g. after resetting the profile.
+setup_firefox() {
+  if ! have firefox; then
+    say "Firefox not installed; skipping its CSS"
+    return 0
+  fi
+  local base profile
+  find_profile() {
+    for base in "$HOME/.config/mozilla/firefox" "$HOME/.mozilla/firefox"; do
+      profile="$(find "$base" -maxdepth 1 -type d -name '*.default-release' 2>/dev/null | head -n1)"
+      [ -n "$profile" ] && return 0
+    done
+    return 1
+  }
+  if ! find_profile; then
+    say "Creating a Firefox profile (headless first run)"
+    timeout 20 firefox --headless about:blank >/dev/null 2>&1 || true
+    find_profile || {
+      echo "    no Firefox profile found; open Firefox once, then: $0 --only firefox"
+      return 0
+    }
+  fi
+
+  say "Firefox CSS -> $profile"
+  local chrome="$profile/chrome"
+  if [ -e "$chrome" ] && [ ! -L "$chrome" ]; then
+    mv "$chrome" "$chrome.backup.$(date +%s)"
+  fi
+  ln -sfn "$DOTFILES_DIR/shared/.config/firefox/chrome" "$chrome"
+
+  local pref='user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+  grep -qxF "$pref" "$profile/user.js" 2>/dev/null || echo "$pref" >>"$profile/user.js"
+}
+
+setup_spicetify() {
+  # AUR spotify repackages the official .deb from repository.spotify.com (the
+  # same build Ubuntu's spotify-client ships): no compiling, installs to /opt/spotify
+  if ! pacman -Qi spotify >/dev/null 2>&1; then
+    if ! command -v yay >/dev/null 2>&1; then
+      echo "==> yay not available; skipping Spotify and spicetify"
+      return 0
+    fi
+    # makepkg verifies the .deb against Spotify's repo key; import the one the PKGBUILD names
+    local fpr
+    fpr="$(curl -fsSL 'https://aur.archlinux.org/cgit/aur.git/plain/.SRCINFO?h=spotify' |
+      sed -n 's/^\tvalidpgpkeys = //p' | head -n1)"
+    if [ -n "$fpr" ] && ! gpg --list-keys "$fpr" >/dev/null 2>&1; then
+      curl -fsSL "https://download.spotify.com/debian/pubkey_${fpr: -16}.gpg" | gpg --import - ||
+        echo "    importing Spotify's signing key failed"
+    fi
+    echo "==> Installing Spotify (AUR)"
+    yay -S --aur --needed --noconfirm spotify || {
+      echo "    Spotify install failed; re-run: yay -S spotify"
+      return 0
+    }
+  fi
+
+  # what the official installer does, minus its shell-rc edit and Marketplace
+  # prompt: ~/.spicetify is on PATH via .zshenv, Marketplace is in the dotfiles
+  local spicetify="$HOME/.spicetify/spicetify"
+  if [ ! -x "$spicetify" ]; then
+    echo "==> Installing spicetify"
+    local tag
+    tag="$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/spicetify/cli/releases/latest)"
+    tag="${tag##*/v}"
+    mkdir -p "$HOME/.spicetify"
+    curl -fsSL "https://github.com/spicetify/cli/releases/download/v$tag/spicetify-$tag-linux-amd64.tar.gz" |
+      tar -xz -C "$HOME/.spicetify" || {
+      echo "    spicetify download failed; see https://spicetify.app/docs/getting-started"
+      return 0
+    }
+  fi
+
+  local spotify_dir=/opt/spotify
+  if [ ! -w "$spotify_dir/Apps" ]; then
+    echo "==> Spicetify needs write access to $spotify_dir (sudo may prompt for password)"
+    sudo chmod a+wr "$spotify_dir"
+    sudo chmod a+wr -R "$spotify_dir/Apps"
+  fi
+
+  # config-xpui.ini is untracked: spicetify keeps per-machine state in it
+  local prefs="$HOME/.config/spotify/prefs"
+  "$spicetify" config \
+    spotify_path "$spotify_dir" prefs_path "$prefs" \
+    current_theme text color_scheme Spotify \
+    inject_theme_js 1 inject_css 1 replace_colors 1 \
+    experimental_features 1 custom_apps marketplace
+
+  if [ ! -f "$prefs" ]; then
+    echo "    Spotify has never been launched; open it, log in, wait a minute,"
+    echo "    then run: spicetify backup apply"
+    return 0
+  fi
+
+  echo "==> Applying spicetify theme"
+  "$spicetify" backup apply ||
+    echo "    spicetify backup apply failed; re-run manually once Spotify has run at least once"
+}
+
 setup_session() {
   say "Login session"
   if ! has_unit sddm.service; then
@@ -541,8 +641,7 @@ print_manual_steps() {
 Setup complete. Log out and pick Hyprland at the display manager.
 
 Still manual:
-  - wallpaper: set paths in ~/.config/hypr/hyprpaper.conf, or run
-    scripts/setup-wallpaper.sh
+  - wallpaper: set paths in ~/.config/hypr/hyprpaper.conf
   - GTK/Qt theming: nwg-look and qt6ct read the Leaf palette from
     leafcolors.md; neither is scripted here
   - gh auth login, and kdeconnect pairing with the phone
@@ -561,7 +660,9 @@ steps=(
   "lazyvim:install_lazyvim"
   "fonts:install_fonts"
   "stow:run_stow"
+  "firefox:setup_firefox"
   "elephant:setup_elephant"
+  "spicetify:setup_spicetify"
   "services:enable_services"
   "session:setup_session"
 )

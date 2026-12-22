@@ -1,21 +1,14 @@
 # ignore these files so theme changes are not tracked
-home/.oh-my-zsh/custom/plugins/
-home/.oh-my-zsh/custom/themes/
 
 # ignore aichat config and secrets
-home/.config/aichat/.env
-home/.config/aichat/messages.md
-home/.config/aichat/sessions/
+shared/.config/aichat/.env
+shared/.config/aichat/messages.md
+shared/.config/aichat/sessions/
 
 # ignore cliamp secrets
 home/.config/cliamp/.env
 
 # backups the install scripts take before stowing
 .stow_backups/
-
-# KDE configs that change frequently
-plasma-org.kde.plasma.desktop-appletsrc
-kdeglobals
-kwinrulesrc
 
 *.env

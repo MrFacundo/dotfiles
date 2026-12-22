@@ -481,7 +481,6 @@ run_stow() {
       echo "       rm -rf \"$HOME/.config/some-conflicting-file\""
       echo "     then re-run stow from the dotfiles directory:"
       echo "       (cd \"$DOTFILES_DIR\" && stow --no-folding -t \"$HOME\" shared kde)"
-      echo "  or use the linkdot shell function"
     }
   else
     echo "Dotfiles directory $DOTFILES_DIR not found; skipping stow"
@@ -489,50 +488,67 @@ run_stow() {
 }
 
 setup_spicetify() {
-  if ! command -v spotify >/dev/null 2>&1 && ! pacman -Qi spotify >/dev/null 2>&1; then
-    echo "==> Spotify not installed; skipping spicetify setup"
-    return 0
-  fi
-
-  if ! command -v spicetify >/dev/null 2>&1; then
-    if command -v yay >/dev/null 2>&1; then
-      echo "==> Installing spicetify-cli"
-      yay -S --aur --needed --noconfirm spicetify-cli ||
-        echo "    spicetify-cli install failed; install manually: yay -S spicetify-cli"
-    else
-      echo "    yay not available; install spicetify-cli manually"
+  # AUR spotify repackages the official .deb from repository.spotify.com (the
+  # same build Ubuntu's spotify-client ships): no compiling, installs to /opt/spotify
+  if ! pacman -Qi spotify >/dev/null 2>&1; then
+    if ! command -v yay >/dev/null 2>&1; then
+      echo "==> yay not available; skipping Spotify and spicetify"
       return 0
     fi
+    # makepkg verifies the .deb against Spotify's repo key; import the one the PKGBUILD names
+    local fpr
+    fpr="$(curl -fsSL 'https://aur.archlinux.org/cgit/aur.git/plain/.SRCINFO?h=spotify' |
+      sed -n 's/^\tvalidpgpkeys = //p' | head -n1)"
+    if [ -n "$fpr" ] && ! gpg --list-keys "$fpr" >/dev/null 2>&1; then
+      curl -fsSL "https://download.spotify.com/debian/pubkey_${fpr: -16}.gpg" | gpg --import - ||
+        echo "    importing Spotify's signing key failed"
+    fi
+    echo "==> Installing Spotify (AUR)"
+    yay -S --aur --needed --noconfirm spotify || {
+      echo "    Spotify install failed; re-run: yay -S spotify"
+      return 0
+    }
   fi
 
-  if ! command -v spicetify >/dev/null 2>&1; then
-    echo "    spicetify still not on PATH; skipping the rest of this step"
-    return 0
+  # what the official installer does, minus its shell-rc edit and Marketplace
+  # prompt: ~/.spicetify is on PATH via .zshenv, Marketplace is in the dotfiles
+  local spicetify="$HOME/.spicetify/spicetify"
+  if [ ! -x "$spicetify" ]; then
+    echo "==> Installing spicetify"
+    local tag
+    tag="$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/spicetify/cli/releases/latest)"
+    tag="${tag##*/v}"
+    mkdir -p "$HOME/.spicetify"
+    curl -fsSL "https://github.com/spicetify/cli/releases/download/v$tag/spicetify-$tag-linux-amd64.tar.gz" |
+      tar -xz -C "$HOME/.spicetify" || {
+      echo "    spicetify download failed; see https://spicetify.app/docs/getting-started"
+      return 0
+    }
   fi
 
-  local spotify_dir
-  spotify_dir="$(dirname "$(readlink -f "$(command -v spotify)")")"
-  if [ -d "$spotify_dir" ] && [ ! -w "$spotify_dir" ]; then
+  local spotify_dir=/opt/spotify
+  if [ ! -w "$spotify_dir/Apps" ]; then
     echo "==> Spicetify needs write access to $spotify_dir (sudo may prompt for password)"
-    sudo chown -R "$USER:$USER" "$spotify_dir"
+    sudo chmod a+wr "$spotify_dir"
+    sudo chmod a+wr -R "$spotify_dir/Apps"
   fi
 
-  # the committed config-xpui.ini bakes in another machine's paths
-  local config_ini="$HOME/.config/spicetify/config-xpui.ini"
+  # config-xpui.ini is untracked: spicetify keeps per-machine state in it
   local prefs="$HOME/.config/spotify/prefs"
-  if [ -f "$config_ini" ]; then
-    sed -i -E "s#^spotify_path( *)=.*#spotify_path\1= $spotify_dir/#" "$config_ini"
-    sed -i -E "s#^prefs_path( *)=.*#prefs_path\1= $prefs#" "$config_ini"
-  fi
+  "$spicetify" config \
+    spotify_path "$spotify_dir" prefs_path "$prefs" \
+    current_theme text color_scheme Spotify \
+    inject_theme_js 1 inject_css 1 replace_colors 1 \
+    experimental_features 1 custom_apps marketplace
 
   if [ ! -f "$prefs" ]; then
-    echo "    Spotify has never been launched; open it once to generate $prefs,"
-    echo "    then re-run: spicetify backup apply"
+    echo "    Spotify has never been launched; open it, log in, wait a minute,"
+    echo "    then run: spicetify backup apply"
     return 0
   fi
 
   echo "==> Applying spicetify theme"
-  spicetify backup apply ||
+  "$spicetify" backup apply ||
     echo "    spicetify backup apply failed; re-run manually once Spotify has run at least once"
 }
 

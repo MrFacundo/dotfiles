@@ -52,11 +52,14 @@ y() {
 }
 
 linkdot() {
-    local dotdir="$HOME/dotfiles/home/.config"
-    local target="$HOME/.config/$1"
-    local source="$dotdir/$1"
-    [ -e "$target" ] && rm -f "$target"
-    ln -s "$source" "$target"
+    local src="${2:a}" dots="$HOME/dotfiles"
+    local dest="$dots/$1/${src#$HOME/}"
+    if [[ $1 != (kde|hypr|shared) || ! -f $src || -L $src || -e $dest ||
+        $src != $HOME/* || $src == $dots/* ]]; then
+        echo "usage: linkdot <kde|hypr|shared> <file>  (regular file under ~, not yet in the repo)" >&2
+        return 1
+    fi
+    mkdir -p "${dest:h}" && mv "$src" "$dest" && ln -sr "$dest" "$src"
 }
 
 al () {

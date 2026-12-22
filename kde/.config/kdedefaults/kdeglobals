@@ -1,0 +1,9 @@
+[General]
+ColorScheme=LeafDark
+TerminalApplication=ghostty
+
+[Icons]
+Theme=breeze
+
+[KDE]
+widgetStyle=Breeze

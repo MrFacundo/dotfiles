@@ -1,0 +1,10 @@
+# Wallpapers rotate out of ~/wallpapers, which Syncthing keeps filled.
+# wpaperd re-reads the directory, so new files join the rotation.
+# Transitions come from gl-transitions; dissolve fails to compile on Mesa
+# (precision mismatch in its fragment shader), so the default is used.
+[default]
+path = "/home/facu/wallpapers"
+duration = "15m"
+sorting = "random"
+mode = "fit"
+transition-time = 1500

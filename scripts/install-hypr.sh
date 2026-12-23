@@ -30,7 +30,7 @@ hypr_pkgs=(
   sddm
   hyprlock
   hypridle
-  hyprpaper
+  wpaperd
   hyprpolkitagent
   hyprshot
   xdg-desktop-portal-hyprland
@@ -641,7 +641,7 @@ print_manual_steps() {
 Setup complete. Log out and pick Hyprland at the display manager.
 
 Still manual:
-  - wallpaper: set paths in ~/.config/hypr/hyprpaper.conf
+  - wallpaper: drop images into ~/wallpapers; wpaperd rotates them
   - GTK/Qt theming: nwg-look and qt6ct read the Leaf palette from
     leafcolors.md; neither is scripted here
   - gh auth login, and kdeconnect pairing with the phone

@@ -35,7 +35,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start elephant.service")
     hl.exec_cmd("wayle panel start")
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
-    hl.exec_cmd("hyprpaper")
+    hl.exec_cmd("wpaperd -d")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
     hl.exec_cmd("leaf-theme apply")
@@ -180,6 +180,9 @@ hl.bind("ALT + C",         hl.dsp.exec_cmd(clipboard))
 
 -- light/dark switch
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("leaf-theme toggle"))
+
+-- next wallpaper
+hl.bind(mod .. " + N", hl.dsp.exec_cmd("wpaperctl next"))
 
 -- session
 hl.bind(mod .. " + X",         hl.dsp.exec_cmd(lock))

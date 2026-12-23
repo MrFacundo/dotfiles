@@ -1,0 +1,21 @@
+name = "power"
+name_pretty = "Power"
+icon = "system-shutdown"
+
+[[entries]]
+text = "Log out"
+keywords = ["logout", "exit", "quit"]
+icon = "system-log-out"
+actions = { "logout" = "hyprctl dispatch 'hl.dsp.exit()'" }
+
+[[entries]]
+text = "Reboot"
+keywords = ["restart", "reboot"]
+icon = "system-reboot"
+actions = { "reboot" = "systemctl reboot" }
+
+[[entries]]
+text = "Shut down"
+keywords = ["poweroff", "shutdown", "halt"]
+icon = "system-shutdown"
+actions = { "shutdown" = "systemctl poweroff" }

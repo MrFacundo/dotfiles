@@ -1,0 +1,7 @@
+@import url("../leaf/style.css");
+
+:not(.has-input) .box-wrapper {
+  background: alpha(@bg, 0.95);
+  border-color: alpha(@blue, 0.6);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}

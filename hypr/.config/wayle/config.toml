@@ -16,10 +16,8 @@ padding-ends = 0.0
 module-gap = 0.5
 rounding = "none"
 bg = "bg-base"
-background-opacity = 100
-border-location = "bottom"
-border-width = 1
-border-color = "border-subtle"
+background-opacity = 80
+border-location = "none"
 shadow = "none"
 button-variant = "basic"
 button-border-location = "none"
@@ -36,14 +34,16 @@ center = ["custom-media"]
 right = [
   { name = "status", modules = [
     "battery",
-    "network",
+    "ram",
+    "cpu",
     "keyboard-input",
     "brightness",
     "bluetooth",
     "volume",
   ] },
-  "custom-theme",
+  #"custom-theme",
   "systray",
+  "network",
   "clock",
 ]
 
@@ -109,17 +109,33 @@ label-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
 
+# JSON with an alt field, not the glyph: a label glyph renders at label size,
+# which is smaller than the symbolic icons of the other modules.
 [[modules.custom]]
 id = "theme"
-command = "leaf-theme status --icon"
+command = "printf '{\"alt\":\"%s\"}' \"$(leaf-theme status)\""
 mode = "poll"
 interval-ms = 2000
-format = "{{ output }}"
-icon-show = false
-label-color = "fg-default"
+label-show = false
+icon-map = { dark = "ld-moon-symbolic", light = "ld-sun-symbolic", default = "ld-sun-moon-symbolic" }
+icon-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
 left-click = "leaf-theme toggle"
+
+[modules.cpu]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ percent }}%"
+
+[modules.ram]
+icon-color = "fg-default"
+label-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+format = "{{ used_gib }}"
 
 [modules.battery]
 icon-color = "fg-default"
@@ -134,7 +150,7 @@ icon-color = "fg-default"
 label-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
-label-max-length = 15
+label-max-length = 10
 left-click = "dropdown:network"
 
 # "all" keeps every keyboard in step
@@ -165,8 +181,8 @@ icon-color = "fg-default"
 label-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
-label-max-length = 15
 left-click = "dropdown:bluetooth"
+label-show = false
 
 [modules.volume]
 icon-color = "fg-default"

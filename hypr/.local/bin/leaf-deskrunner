@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Open the runner when an empty workspace is focused, close it on leaving.
+
+Hyprland delivers keys only to a focused surface, so on an empty workspace
+there is nothing to type into. Opening the runner gives the keyboard a
+target, which is what makes type-to-search work there.
+
+python, not socat: socat is not installed and python3 is.
+
+The workspace query goes straight to the Hyprland request socket rather
+than through `hyprctl`, which would cost a fork and exec per event.
+
+Speed depends on walker running in service mode
+(`walker --gapplication-service`, started from the hyprland autostart
+block); a cold GTK start is what makes the window appear late.
+
+Focus changes and openwindow are matched: a window opened by a keybind
+while the runner sits on an empty desktop makes the desktop non-empty, so
+the runner closes. closewindow is left out on purpose: closing the last
+window on a workspace would otherwise pop the runner over whatever the user
+looks at next.
+"""
+
+import os
+import json
+import signal
+import socket
+import subprocess
+import sys
+
+RUNNER = os.environ.get("LEAF_DESKRUNNER_CMD", "walker")
+# -q is --close, walker's own "close if open"; killing the client process
+# would not help, as the window belongs to the service.
+CLOSE = os.environ.get("LEAF_DESKRUNNER_CLOSE_CMD", "walker -q")
+
+# v2 variants carry the same focus change with an id; both are emitted.
+EVENTS = (
+    "workspace", "workspacev2",
+    "focusedmon", "focusedmonv2",
+    "openwindow",
+)
+
+
+def socket_dir():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not sig or not runtime:
+        sys.exit("HYPRLAND_INSTANCE_SIGNATURE or XDG_RUNTIME_DIR unset")
+    return os.path.join(runtime, "hypr", sig)
+
+
+def request(payload):
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.settimeout(1)
+    try:
+        sock.connect(os.path.join(socket_dir(), ".socket.sock"))
+        sock.sendall(payload.encode())
+        chunks = []
+        while True:
+            chunk = sock.recv(8192)
+            if not chunk:
+                return b"".join(chunks)
+            chunks.append(chunk)
+    finally:
+        sock.close()
+
+
+def workspace_is_empty():
+    try:
+        # layer-shell surfaces are not counted here, so the runner itself
+        # never keeps the workspace from reading as empty.
+        return json.loads(request("j/activeworkspace")).get("windows", 1) == 0
+    except Exception:
+        return False
+
+
+def run(cmd):
+    subprocess.Popen(
+        cmd.split(),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def main():
+    # no zombie clients: every launch here is fire and forget
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+
+    events = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    events.connect(os.path.join(socket_dir(), ".socket2.sock"))
+
+    opened = False
+    buf = b""
+    while True:
+        chunk = events.recv(4096)
+        if not chunk:
+            break
+        buf += chunk
+        *lines, buf = buf.split(b"\n")
+        for line in lines:
+            name = line.decode("utf-8", "replace").split(">>", 1)[0]
+            if name not in EVENTS:
+                continue
+            empty = workspace_is_empty()
+            if empty and not opened:
+                run(RUNNER)
+                opened = True
+            elif not empty and opened:
+                # only what this script opened is closed; a runner the user
+                # raised by hand is left alone
+                run(CLOSE)
+                opened = False
+
+
+if __name__ == "__main__":
+    main()

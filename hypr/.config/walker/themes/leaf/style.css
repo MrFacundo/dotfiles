@@ -29,6 +29,12 @@ scrollbar { opacity: 0; }
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
+:not(.has-input) .box-wrapper {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .preview-box,
 .elephant-hint,
 .placeholder {
@@ -38,8 +44,10 @@ scrollbar { opacity: 0; }
 /* prompt line */
 .input {
   color: @fg;
-  caret-color: @green;
-  padding: 4px 2px;
+  caret-color: @blue;
+  -gtk-secondary-caret-color: @fg;
+  border-bottom: 1px solid alpha(@blue, 0.6);
+  padding: 4px 2px 8px 2px;
 }
 
 .input placeholder { color: alpha(@fg, 0.35); }
@@ -96,7 +104,6 @@ row:selected .item-box {
 /* keybind bar (hidden in layout.xml, styled in case it is re-enabled) */
 .keybinds {
   padding-top: 8px;
-  border-top: 1px solid alpha(@fg, 0.1);
   font-size: 9pt;
   color: alpha(@fg, 0.6);
 }

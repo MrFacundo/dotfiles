@@ -120,32 +120,9 @@ Still manual after the script:
 
 # Arch - Hyprland system setup:
 
-The second desktop in this repo. Its own configs live in `hypr/`, the shared
-ones in `shared/`, and the installer is `scripts/install-hypr.sh`.
-`scripts/packages.sh` does not feed it: the package lists are copied into the
-installer so the two desktops stay independent.
+Dotfiles and setup scripts for an Arch + Hyprland machine
 
-## From nothing, on a VM:
-
-```sh
-scripts/vm/make-vm.sh
-```
-
-Serves `scripts/vm/provision.sh` to the Arch ISO over the libvirt bridge,
-which wipes `/dev/vda`, installs a minimal Arch, and arms a one-shot unit
-that runs `scripts/install-hypr.sh` on the guest's first boot. Nothing to
-type: the VM comes up as a finished desktop. Watch it with
-`virt-viewer --connect qemu:///system <guest>`.
-
-Bare metal boots the same ISO and runs the same script by hand; the disk,
-the microcode and the GPU driver are detected rather than written down:
-
-```sh
-curl -fLO https://raw.githubusercontent.com/MrFacundo/dotfiles/main/scripts/vm/provision.sh
-DISK=/dev/nvme0n1 bash provision.sh
-```
-
-## On an Arch install that already exists:
+## Automated setup:
 
 ```sh
 git clone https://github.com/MrFacundo/dotfiles.git ~/dotfiles
@@ -168,20 +145,82 @@ git clone https://github.com/MrFacundo/dotfiles.git ~/dotfiles
 | `lazyvim` | clones the LazyVim starter |
 | `fonts` | copies `fonts/` into `~/.local/share/fonts` |
 | `stow` | stows `shared` and `hypr`, adopting any real file already at one of their paths (`git diff` shows what it took) |
+| `yazi` | `ya pkg install`, fetching the plugins pinned in the stowed `package.toml` |
 | `elephant` | writes and starts walker's backend user unit |
 | `services` | the system and user units, the docker group, and ufw with ssh and kdeconnect open |
-| `session` | enables sddm and clears any old tty1 autologin |
+| `session` | enables `ly@tty2` and clears any old tty1 autologin |
+
+Every step is idempotent. Package lists live in `scripts/install-hypr.sh`, not
+in `scripts/packages.sh`, so the two desktops stay independent.
+
+## From nothing, on a VM:
+
+```sh
+scripts/vm/make-vm.sh
+```
+
+- serves `scripts/vm/provision.sh` to the Arch ISO over the libvirt bridge
+- wipes `/dev/vda`, installs a minimal Arch
+- arms a one-shot unit that runs `scripts/install-hypr.sh` on the first boot
+- watch it with `virt-viewer --connect qemu:///system <guest>`
+
+Bare metal, same ISO and script; disk, microcode and GPU driver are detected:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/MrFacundo/dotfiles/main/scripts/vm/provision.sh
+DISK=/dev/nvme0n1 bash provision.sh
+```
+
+## Manual setup:
+
+### Install Yay:
+```sh
+cd
+sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si
+```
 
 ### Install Pacman packages (Hyprland):
 ```sh
-yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium clang cliphist cmake cmatrix cowsay docker docker-compose eza fastfetch fd ffmpeg fftw firefox flatpak fzf ghostty github-cli glib2 glow gnome-keyring grim gtk4 gtk4-layer-shell gtksourceview5 htop hypridle hyprland hyprlock hyprpaper hyprpolkitagent hyprshot imv jq kdeconnect kvantum less libnotify libpipewire libpulse libreoffice-fresh man-db man-pages mesa mpv-mpris musescore ncdu neovim networkmanager noto-fonts noto-fonts-emoji npm nwg-look pavucontrol pipewire pipewire-pulse playerctl polkit power-profiles-daemon python qbittorrent qt5-wayland qt6ct qt6-wayland satty sddm slurp spotify-player starship stow syncthing timeshift tree ttf-cascadia-code-nerd ufw unrar unzip upower vlc wireplumber wl-clipboard xdg-desktop-portal-gtk xdg-desktop-portal-hyprland xdg-utils xorg-xwayland yazi zathura zathura-pdf-mupdf zoxide zsh
+yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium clang cliphist cmake cmatrix cowsay docker docker-compose eza fastfetch fd ffmpeg fftw firefox flatpak fzf ghostty github-cli glib2 glow gnome-keyring gthumb grim gtk4 gtk4-layer-shell gtksourceview5 htop hypridle hyprland hyprlock hyprpolkitagent hyprshot imv jq kdeconnect kvantum lazygit less libnotify libpipewire libpulse libreoffice-fresh ly man-db man-pages mesa mpv-mpris musescore ncdu neovim networkmanager noto-fonts noto-fonts-emoji npm nwg-look pavucontrol pipewire pipewire-pulse playerctl polkit power-profiles-daemon python qbittorrent qt5-wayland qt6ct qt6-wayland satty slurp spotify-player starship stow syncthing timeshift tree ttf-cascadia-code-nerd ufw unrar unzip upower vlc wireplumber wl-clipboard wpaperd xdg-desktop-portal-gtk xdg-desktop-portal-hyprland xdg-utils xorg-xwayland yazi zoxide zsh
 ```
 
 ### Install AUR packages (Hyprland):
 ```sh
-yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin visual-studio-code-bin walker-bin wayle-bin wlogout
+yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin visual-studio-code-bin walker-bin wayle-bin
 ```
 
-Still manual after the script: the wallpaper paths in
-`~/.config/hypr/hyprpaper.conf`, GTK/Qt theming through nwg-look and qt6ct,
-`gh auth login`, and kdeconnect pairing.
+### Clone this repository:
+
+```sh
+git clone git@github.com:MrFacundo/dotfiles.git
+cd dotfiles
+```
+
+### Install OhMyZsh and plugins:
+Run `scripts/ohMyZshInstall.sh`
+
+### Install Lazyvim:
+
+```sh
+git clone https://github.com/LazyVim/starter ~/.config/nvim
+rm -rf ~/.config/nvim/.git
+```
+
+### Stow: run inside the dotfiles directory
+
+```sh
+stow --no-folding -t $HOME shared hypr
+```
+
+### Session:
+
+```sh
+sudo systemctl enable ly@tty2.service
+```
+
+Still manual after the script:
+
+- wallpaper: drop images into `~/wallpapers`; wpaperd rotates them
+- GTK/Qt theming through nwg-look and qt6ct, palette in `leafcolors.md`
+- `gh auth login`, and kdeconnect pairing with the phone
+- the login shell changed to zsh: it takes effect at the next login

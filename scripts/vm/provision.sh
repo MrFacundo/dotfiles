@@ -40,7 +40,7 @@ else
   gpus=$(lspci -nn | grep -iE 'vga|3d controller' || true)
   case "$gpus" in *[Ii]ntel*) gpu_pkgs+=(vulkan-intel) ;; esac
   case "$gpus" in *[Aa][Mm][Dd]* | *[Aa][Tt][Ii]*) gpu_pkgs+=(vulkan-radeon) ;; esac
-  case "$gpus" in *NVIDIA* | *nVidia*) gpu_pkgs+=(nvidia-open-dkms linux-headers) ;; esac
+  case "$gpus" in *NVIDIA* | *nVidia*) gpu_pkgs+=(nvidia-open nvidia-prime) ;; esac
 fi
 
 # ---------------------------------------------------------------- disk
@@ -111,7 +111,7 @@ printf 'default arch\ntimeout 1\nconsole-mode max\n' >/boot/loader/loader.conf
   echo 'options root=LABEL=root rw console=ttyS0,115200 console=tty0'
 } >/boot/loader/entries/arch.conf
 
-# virtio-gpu may not give a working GL stack, and sddm ignores ~/.bash_profile
+# virtio-gpu may not give a working GL stack, and ly ignores ~/.bash_profile
 if systemd-detect-virt --quiet; then
   echo 'WLR_RENDERER_ALLOW_SOFTWARE=1' >>/etc/environment
 fi
@@ -150,7 +150,7 @@ StandardOutput=journal+console
 StandardError=journal+console
 TimeoutStartSec=infinity
 ExecStart=/home/$USER/dotfiles/scripts/install-hypr.sh
-# once, then hand the machine to sddm; + runs these as root despite User=
+# once, then hand the machine to ly; + runs these as root despite User=
 ExecStartPost=+/usr/bin/systemctl disable hypr-firstboot.service
 ExecStartPost=+/usr/bin/systemctl reboot
 

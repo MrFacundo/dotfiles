@@ -27,7 +27,7 @@ fi
 # compositor, session and shell
 hypr_pkgs=(
   hyprland
-  sddm
+  ly
   hyprlock
   hypridle
   wpaperd
@@ -113,6 +113,7 @@ cli_pkgs=(
   flatpak
   github-cli
   glow
+  lazygit
   less
   man-db
   man-pages
@@ -136,6 +137,7 @@ cli_pkgs=(
 gui_pkgs=(
   chromium
   firefox
+  gthumb
   imv
   kdeconnect
   libreoffice-fresh
@@ -143,8 +145,6 @@ gui_pkgs=(
   qbittorrent
   timeshift
   vlc
-  zathura
-  zathura-pdf-mupdf
 )
 
 # host <-> guest integration, installed only inside a VM
@@ -155,7 +155,6 @@ vm_pkgs=(
 aur_pkgs=(
   wayle-bin
   walker-bin
-  wlogout
   brave-bin
   cliamp
   visual-studio-code-bin
@@ -418,6 +417,20 @@ run_stow() {
   }
 }
 
+setup_yazi_plugins() {
+  if ! have ya; then
+    say "yazi not installed; skipping its plugins"
+    return 0
+  fi
+  if [ ! -f "$HOME/.config/yazi/package.toml" ]; then
+    say "no ~/.config/yazi/package.toml; skipping yazi plugins"
+    return 0
+  fi
+  say "Yazi plugins"
+  ya pkg install ||
+    echo "    ya pkg install failed; re-run it by hand"
+}
+
 setup_elephant() {
   if ! have elephant; then
     say "elephant not installed; skipping"
@@ -573,9 +586,9 @@ setup_spicetify() {
     mkdir -p "$HOME/.spicetify"
     curl -fsSL "https://github.com/spicetify/cli/releases/download/v$tag/spicetify-$tag-linux-amd64.tar.gz" |
       tar -xz -C "$HOME/.spicetify" || {
-      echo "    spicetify download failed; see https://spicetify.app/docs/getting-started"
-      return 0
-    }
+        echo "    spicetify download failed; see https://spicetify.app/docs/getting-started"
+        return 0
+      }
   fi
 
   local spotify_dir=/opt/spotify
@@ -606,8 +619,8 @@ setup_spicetify() {
 
 setup_session() {
   say "Login session"
-  if ! has_unit sddm.service; then
-    echo "    sddm not installed; skipping (install it, or use greetd)"
+  if ! has_unit ly@.service; then
+    echo "    ly not installed; skipping (pacman -S ly)"
     return 0
   fi
 
@@ -627,11 +640,13 @@ setup_session() {
     echo "    (original kept as ~/.bash_profile.pre-hypr)"
   fi
 
-  if systemctl is-enabled --quiet sddm.service 2>/dev/null; then
-    echo "    sddm.service already enabled"
+  # ly draws in a tty; the getty on that tty is stopped by Conflicts= in the unit
+  if systemctl is-enabled --quiet ly@tty2.service 2>/dev/null; then
+    echo "    ly@tty2.service already enabled"
   else
-    sudo systemctl enable sddm.service && echo "    enabled sddm.service"
+    sudo systemctl enable ly@tty2.service && echo "    enabled ly@tty2.service"
   fi
+
   echo "    Hyprland appears as a session via /usr/share/wayland-sessions/hyprland.desktop"
 }
 
@@ -660,6 +675,7 @@ steps=(
   "lazyvim:install_lazyvim"
   "fonts:install_fonts"
   "stow:run_stow"
+  "yazi:setup_yazi_plugins"
   "firefox:setup_firefox"
   "elephant:setup_elephant"
   "spicetify:setup_spicetify"

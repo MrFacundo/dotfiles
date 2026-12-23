@@ -10,3 +10,8 @@ wrap = "yes"
 edit = [
   { run = 'nvim %s', block = true, for = "unix" }
 ]
+
+play = [
+  { run = 'vlc %s', desc = "Play (VLC)", orphan = true, for = "unix" },
+  { run = "mediainfo %s1; echo 'Press enter to exit'; read _", desc = "Show media info", block = true, for = "unix" },
+]

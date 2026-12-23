@@ -11,7 +11,7 @@ disable_mouse = false              # disable mouse (on input and list only)
 debug = false                      # enables debug printing for some stuff, f.e. keybinds
 page_jump_items = 10               # number of items to skip with Page Up/Down
 hide_quick_activation = false       # globally hide the quick activation buttons
-hide_action_hints = true           # globally hide the action hints
+hide_action_hints = false           # globally hide the action hints
 hide_action_hints_dmenu = true     # hide the actions hints for dmenu
 hide_return_action = false         # hide actions that are bound to Return
 keybind_symbols = true             # render keybind hints with key symbols (e.g. ⌃+⏎) instead of plain text ("ctrl Return")
@@ -20,7 +20,6 @@ actions_as_menu = true            # display all possible actions in a submenu
 autoplay_videos = false            # auto-play video previews
 ext_background_effect_blur = false # request the compositor to blur behind the box-wrapper via ext-background-effect-v1 (compositor must support it)
 blur_corner_radius = 20            # blur region radius on GTK older than 4.24; GTK 4.24+ uses the theme's .box-wrapper border-radius
-
 [shell]
 exclusive_zone = -1
 layer = "overlay"

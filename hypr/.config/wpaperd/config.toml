@@ -6,5 +6,5 @@
 path = "/home/facu/wallpapers"
 duration = "15m"
 sorting = "random"
-mode = "fit"
+mode = "center"
 transition-time = 1500

@@ -79,6 +79,13 @@ apply() {
     hyprctl keyword general:col.inactive_border "rgba(${elevated#\#}ff)" >/dev/null
   fi
 
+  # running nvim instances: each TUI creates $XDG_RUNTIME_DIR/nvim.<pid>.<n>
+  for sock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/nvim.*; do
+    [ -S "$sock" ] || continue
+    timeout 1 nvim --server "$sock" --remote-expr \
+      "execute('set background=$mode')" >/dev/null 2>&1 || true
+  done
+
   command -v notify-send >/dev/null &&
     notify-send -a leaf-theme -i preferences-desktop-theme "Leaf $mode"
   echo "$mode"

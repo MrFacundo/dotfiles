@@ -24,7 +24,7 @@ local browser     = "firefox"
 local menu        = "walker"
 local clipboard   = "walker --provider clipboard"
 local lock        = "hyprlock"
-local powermenu   = "wlogout"
+local powermenu   = "walker -m menus:power -t power"
 
 ---------------------
 ---- AUTOSTART ------
@@ -38,6 +38,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wpaperd -d")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
+    hl.exec_cmd("walker --gapplication-service")
+    hl.exec_cmd("leaf-deskrunner")
     hl.exec_cmd("leaf-theme apply")
     hl.exec_cmd("systemctl --user start leaf-lowbat.service")
     hl.exec_cmd("sh -c '[ -x /usr/lib/kdeconnectd ] && exec /usr/lib/kdeconnectd'")
@@ -123,11 +125,11 @@ hl.config({
 
 hl.curve("leaf", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.05 } } })
 
-hl.animation({ leaf = "windows",     enabled = true, speed = 5, bezier = "leaf" })
-hl.animation({ leaf = "windowsOut",  enabled = true, speed = 5, bezier = "leaf", style = "popin 80%" })
+hl.animation({ leaf = "windows",     enabled = true, speed = 7, bezier = "leaf" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 7, bezier = "leaf", style = "popin 80%" })
 hl.animation({ leaf = "border",      enabled = true, speed = 8, bezier = "leaf" })
-hl.animation({ leaf = "fade",        enabled = true, speed = 5, bezier = "leaf" })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 4, bezier = "leaf", style = "slide" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 7, bezier = "leaf" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 3, bezier = "leaf", style = "slide" })
 
 ---------------------
 ---- INPUT ----------
@@ -200,15 +202,18 @@ hl.bind("ALT + SHIFT + Tab",      hl.dsp.window.cycle_next({ next = false }))
 
 -- focus, move, resize on vim keys: Meta / Meta+Shift / Meta+Ctrl+Shift
 local vim_dirs = {
-    { key = "H", dir = "left",  x = -40, y = 0   },
-    { key = "J", dir = "down",  x = 0,   y = 40  },
-    { key = "K", dir = "up",    x = 0,   y = -40 },
-    { key = "L", dir = "right", x = 40,  y = 0   },
+    { key = "H", arrow = "left",  dir = "left",  x = -40, y = 0   },
+    { key = "J", arrow = "down",  dir = "down",  x = 0,   y = 40  },
+    { key = "K", arrow = "up",    dir = "up",    x = 0,   y = -40 },
+    { key = "L", arrow = "right", dir = "right", x = 40,  y = 0   },
 }
 for _, d in ipairs(vim_dirs) do
     hl.bind(mod .. " + " .. d.key,                hl.dsp.focus({ direction = d.dir }))
     hl.bind(mod .. " + SHIFT + " .. d.key,        hl.dsp.window.move({ direction = d.dir }))
     hl.bind(mod .. " + CTRL + SHIFT + " .. d.key, hl.dsp.window.resize({ x = d.x, y = d.y, relative = true }), { repeating = true })
+
+    hl.bind(mod .. " + " .. d.arrow,         hl.dsp.focus({ direction = d.dir }))
+    hl.bind(mod .. " + SHIFT + " .. d.arrow, hl.dsp.window.move({ direction = d.dir }))
 end
 
 -- workspaces 1-4
@@ -228,9 +233,8 @@ hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
 -- screenshot
-hl.bind("Print",               hl.dsp.exec_cmd("hyprshot -m region"))
-hl.bind("SHIFT + Print",       hl.dsp.exec_cmd("hyprshot -m output"))
-hl.bind(mod .. " + Print",     hl.dsp.exec_cmd("hyprshot -m window"))
+hl.bind("Print",               hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
+hl.bind("SHIFT + Print",       hl.dsp.exec_cmd("hyprshot -m region"))
 
 -- volume and media on Meta+I/O/P
 local vol_up   = "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"
@@ -300,7 +304,6 @@ hl.layer_rule({
 hl.layer_rule({
     name  = "blur-wayle-bar",
     match = { namespace = "^wayle-bar-" },
-
     blur = true,
 })
 

@@ -89,3 +89,9 @@ fastfetch() {
     done
     command fastfetch "$@"
 }
+
+ssh() {
+  printf '\033]11;#301515\007'
+  command ssh "$@"
+  printf '\033]111\007'
+}

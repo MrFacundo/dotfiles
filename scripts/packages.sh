@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package lists. After editing, run sync-readme.sh to update README.md.
+# Package lists.
 # Entries pacman does not carry are installed from the AUR instead.
 
 pacman_pkgs=(
@@ -74,4 +74,5 @@ aur_pkgs=(
     kwin-effect-rounded-corners-git
     kwin-scripts-krohnkite-git
     visual-studio-code-bin
+    wifitui-bin
 )

@@ -13,6 +13,7 @@
 set -uo pipefail
 
 WALKER_THEME="$HOME/.config/walker/themes/leaf"
+GHOSTTY_DIR="$HOME/.config/ghostty"
 
 palette_dark() {
   bg="#272727"; surface="#2E2C2F"; elevated="#3A383C"
@@ -73,6 +74,8 @@ apply() {
   if [ -d "$WALKER_THEME" ]; then
     ln -sfn "colors-$mode.css" "$WALKER_THEME/colors.css"
   fi
+
+  ln -sfn "gtk-$mode.css" "$GHOSTTY_DIR/gtk.css"
 
   if command -v hyprctl >/dev/null && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl keyword general:col.active_border "rgba(${primary#\#}ff)" >/dev/null

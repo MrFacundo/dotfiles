@@ -1,0 +1,12 @@
+tabbar, tabbox {
+  background-color: rgba(225, 228, 220, 0.8);
+}
+
+tabbox tab {
+  color: rgba(46, 44, 47, 0.55);
+}
+
+tabbox tab:selected {
+  background-color: rgba(62, 61, 63, 0.18);
+  color: #2E2C2F;
+}

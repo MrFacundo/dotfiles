@@ -8,10 +8,45 @@
 set -euxo pipefail
 systemctl is-system-running --wait || true
 
+REPO=${REPO:-https://github.com/MrFacundo/dotfiles.git}
+
+# ---------------------------------------------------------------- identity
+
+ask() { # var prompt regex default
+  local v
+  while :; do
+    read -rp "$2" v
+    [ -z "$v" ] && v=$4
+    [[ $v =~ $3 ]] && break
+    printf '  not a valid %s\n' "$1" >&2
+  done
+  printf -v "$1" '%s' "$v"
+}
+
+askpass() { # var
+  local a b
+  while :; do
+    read -rsp 'password: ' a && echo
+    read -rsp 'password again: ' b && echo
+    [ -n "$a" ] && [ "$a" = "$b" ] && break
+    echo '  empty or mismatched' >&2
+  done
+  printf -v "$1" '%s' "$a"
+}
+
+if [ -t 0 ] && [ -z "${NONINTERACTIVE:-}" ] && ! systemd-detect-virt --quiet; then
+  set +x
+  [ -n "${HOST:-}" ] ||
+    ask HOST 'hostname [archhypr]: ' '^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}$' archhypr
+  [ -n "${NEWUSER:-}" ] ||
+    ask NEWUSER 'username [facu]: ' '^[a-z_][a-z0-9_-]{0,31}$' facu
+  [ -n "${PASS:-}" ] || askpass PASS
+  set -x
+fi
+
 HOST=${HOST:-archhypr}
 NEWUSER=${NEWUSER:-facu}
 PASS=${PASS:-test}
-REPO=${REPO:-https://github.com/MrFacundo/dotfiles.git}
 
 # ---------------------------------------------------------------- hardware
 
@@ -61,7 +96,7 @@ mount --mkdir "$esp" /mnt/boot
 # ---------------------------------------------------------------- base
 
 # only what is needed to boot, reach the network and run the installer
-pacstrap -K /mnt \
+pacstrap /mnt \
   base linux linux-firmware "$ucode" \
   networkmanager openssh sudo git base-devel man-db vim \
   "${gpu_pkgs[@]}" ${guest_pkgs[@]+"${guest_pkgs[@]}"}
@@ -85,9 +120,11 @@ sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen
 echo 'LANG=en_US.UTF-8' >/etc/locale.conf
 echo "$HOST" >/etc/hostname
+set +x
 echo "root:$PASS" | chpasswd
 useradd -m -G wheel -s /bin/bash "$USER"
 echo "$USER:$PASS" | chpasswd
+set -x
 # install-hypr.sh runs unattended on first boot and calls sudo throughout
 echo '%wheel ALL=(ALL:ALL) NOPASSWD: ALL' >/etc/sudoers.d/wheel
 chmod 440 /etc/sudoers.d/wheel
@@ -160,8 +197,10 @@ EOU
 systemctl enable hypr-firstboot.service
 EOS
 
+set +x
 arch-chroot /mnt env HOST="$HOST" USER="$NEWUSER" PASS="$PASS" REPO="$REPO" \
   UCODE="$ucode" bash /root/stage2.sh
+set -x
 rm -f /mnt/root/stage2.sh
 umount -R /mnt
 systemctl poweroff

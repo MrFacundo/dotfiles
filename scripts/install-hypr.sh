@@ -158,6 +158,7 @@ aur_pkgs=(
   brave-bin
   cliamp
   visual-studio-code-bin
+  wifitui-bin
 )
 
 flatpak_pkgs=(

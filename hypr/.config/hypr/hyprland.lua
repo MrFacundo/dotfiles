@@ -6,43 +6,43 @@
 ---------------------
 
 hl.monitor({
-    output   = "",
-    mode     = "1920x1080@60",
-    position = "auto",
-    scale    = 1,
+	output = "",
+	mode = "1920x1080@60",
+	position = "auto",
+	scale = 1,
 })
 
 ---------------------
 ---- PROGRAMS -------
 ---------------------
 
-local terminal    = "ghostty"
+local terminal = "ghostty"
 local fileManager = terminal .. " -e yazi"
-local editor      = terminal .. " -e nvim"
-local ide         = "code"
-local browser     = "firefox"
-local menu        = "walker"
-local clipboard   = "walker --provider clipboard"
-local lock        = "hyprlock"
-local powermenu   = "walker -m menus:power -t power"
+local editor = terminal .. " -e nvim"
+local ide = "code"
+local browser = "firefox"
+local menu = "walker"
+local clipboard = "walker --provider clipboard -t solid"
+local lock = "hyprlock"
+local powermenu = "walker -m menus:power -t solid"
 
 ---------------------
 ---- AUTOSTART ------
 ---------------------
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
-    hl.exec_cmd("systemctl --user start elephant.service")
-    hl.exec_cmd("wayle panel start")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
-    hl.exec_cmd("wpaperd -d")
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
-    hl.exec_cmd("walker --gapplication-service")
-    hl.exec_cmd("leaf-deskrunner")
-    hl.exec_cmd("leaf-theme apply")
-    hl.exec_cmd("systemctl --user start leaf-lowbat.service")
-    hl.exec_cmd("sh -c '[ -x /usr/lib/kdeconnectd ] && exec /usr/lib/kdeconnectd'")
+	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
+	hl.exec_cmd("systemctl --user start elephant.service")
+	hl.exec_cmd("wayle panel start")
+	hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
+	hl.exec_cmd("wpaperd -d")
+	hl.exec_cmd("hypridle")
+	hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
+	hl.exec_cmd("walker --gapplication-service")
+	hl.exec_cmd("leaf-deskrunner")
+	hl.exec_cmd("leaf-theme apply")
+	hl.exec_cmd("systemctl --user start leaf-lowbat.service")
+	hl.exec_cmd("sh -c '[ -x /usr/lib/kdeconnectd ] && exec /usr/lib/kdeconnectd'")
 end)
 
 ---------------------
@@ -65,96 +65,96 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 ---------------------
 
 hl.config({
-    general = {
-        gaps_in  = 4,
-        gaps_out = 8,
+	general = {
+		gaps_in = 4,
+		gaps_out = 8,
 
-        border_size = 2,
+		border_size = 1,
 
-        col = {
-            active_border   = "rgba(6E9576ff)",
-            inactive_border = "rgba(3A383Cff)",
-        },
+		col = {
+			active_border = "rgba(6E9576ff)",
+			inactive_border = "rgba(3A383Cff)",
+		},
 
-        resize_on_border = true,
-        allow_tearing    = false,
+		resize_on_border = true,
+		allow_tearing = false,
 
-        layout = "dwindle",
-    },
+		layout = "dwindle",
+	},
 
-    decoration = {
-        rounding       = 8,
-        rounding_power = 2,
+	decoration = {
+		-- rounding = 8,
+		rounding_power = 2,
 
-        active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+		active_opacity = 1.0,
+		inactive_opacity = 1.0,
 
-        shadow = {
-            enabled      = true,
-            range        = 12,
-            render_power = 3,
-            color        = 0x55000000,
-        },
+		shadow = {
+			enabled = true,
+			range = 12,
+			render_power = 3,
+			color = 0x55000000,
+		},
 
-        blur = {
-            enabled  = true,
-            size     = 6,
-            passes   = 3,
-            vibrancy = 0.1696,
-        },
-    },
+		blur = {
+			enabled = true,
+			size = 2,
+			passes = 2,
+			vibrancy = 0.1696,
+		},
+	},
 
-    animations = {
-        enabled = true,
-    },
+	animations = {
+		enabled = true,
+	},
 
-    dwindle = {
-        preserve_split = true,
-    },
+	dwindle = {
+		preserve_split = true,
+	},
 
-    cursor = {
-        no_hardware_cursors = true,
-    },
+	cursor = {
+		no_hardware_cursors = true,
+	},
 
-    misc = {
-        disable_hyprland_logo     = true,
-        disable_splash_rendering  = true,
-        force_default_wallpaper   = 0,
-    },
+	misc = {
+		disable_hyprland_logo = true,
+		disable_splash_rendering = true,
+		force_default_wallpaper = 0,
+	},
 })
 
 hl.curve("leaf", { type = "bezier", points = { { 0.05, 0.9 }, { 0.1, 1.05 } } })
 
-hl.animation({ leaf = "windows",     enabled = true, speed = 7, bezier = "leaf" })
-hl.animation({ leaf = "windowsOut",  enabled = true, speed = 7, bezier = "leaf", style = "popin 80%" })
-hl.animation({ leaf = "border",      enabled = true, speed = 8, bezier = "leaf" })
-hl.animation({ leaf = "fade",        enabled = true, speed = 7, bezier = "leaf" })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 3, bezier = "leaf", style = "slide" })
+hl.animation({ leaf = "windows", enabled = true, speed = 7, bezier = "leaf" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 7, bezier = "leaf", style = "popin 80%" })
+hl.animation({ leaf = "border", enabled = true, speed = 8, bezier = "leaf" })
+hl.animation({ leaf = "fade", enabled = true, speed = 7, bezier = "leaf" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "leaf", style = "slide" })
 
 ---------------------
 ---- INPUT ----------
 ---------------------
 
 hl.config({
-    input = {
-        -- Ctrl+Space is bound below too; xkb has no such option.
-        kb_layout  = "us,pt",
-        kb_options = "grp:alt_space_toggle",
+	input = {
+		-- Ctrl+Space is bound below too; xkb has no such option.
+		kb_layout = "us,pt",
+		kb_options = "grp:alt_space_toggle",
 
-        follow_mouse = 1,
-        sensitivity  = 0,
+		follow_mouse = 1,
+		sensitivity = 0,
 
-        touchpad = {
-            natural_scroll       = true,
-            disable_while_typing = true,
-        },
-    },
+		touchpad = {
+			natural_scroll = true,
+			disable_while_typing = true,
+		},
+	},
 })
 
 hl.gesture({
-    fingers   = 3,
-    direction = "horizontal",
-    action    = "workspace",
+	fingers = 3,
+	direction = "horizontal",
+	action = "workspace",
 })
 
 ---------------------
@@ -164,13 +164,13 @@ hl.gesture({
 local mod = "SUPER"
 
 -- launchers
-hl.bind(mod .. " + Return",      hl.dsp.exec_cmd(terminal))
-hl.bind(mod .. " + Y",           hl.dsp.exec_cmd(fileManager))
-hl.bind(mod .. " + V",           hl.dsp.exec_cmd(editor))
-hl.bind(mod .. " + C",           hl.dsp.exec_cmd(ide))
-hl.bind(mod .. " + B",           hl.dsp.exec_cmd(browser))
-hl.bind(mod .. " + SHIFT + B",   hl.dsp.exec_cmd(terminal .. " -e bluetui"))
-hl.bind(mod .. " + A",           hl.dsp.exec_cmd(terminal .. " -e translate"))
+hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
+hl.bind(mod .. " + Y", hl.dsp.exec_cmd(fileManager))
+hl.bind(mod .. " + V", hl.dsp.exec_cmd(editor))
+hl.bind(mod .. " + C", hl.dsp.exec_cmd(ide))
+hl.bind(mod .. " + B", hl.dsp.exec_cmd(browser))
+hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd(terminal .. " -e bluetui"))
+hl.bind(mod .. " + A", hl.dsp.exec_cmd(terminal .. " -e translate"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(terminal .. " -e htop"))
 
 -- "all" keeps every keyboard in step
@@ -178,7 +178,7 @@ hl.bind("CTRL + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
 
 -- runner, clipboard history
 hl.bind(mod .. " + Space", hl.dsp.exec_cmd(menu))
-hl.bind("ALT + C",         hl.dsp.exec_cmd(clipboard))
+hl.bind("ALT + C", hl.dsp.exec_cmd(clipboard))
 
 -- light/dark switch
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("leaf-theme toggle"))
@@ -187,75 +187,79 @@ hl.bind(mod .. " + T", hl.dsp.exec_cmd("leaf-theme toggle"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("wpaperctl next"))
 
 -- session
-hl.bind(mod .. " + X",         hl.dsp.exec_cmd(lock))
-hl.bind(mod .. " + Escape",    hl.dsp.exec_cmd(powermenu))
+hl.bind(mod .. " + X", hl.dsp.exec_cmd(lock))
+hl.bind(mod .. " + Escape", hl.dsp.exec_cmd(powermenu))
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("systemctl suspend"))
 
 -- windows
-hl.bind(mod .. " + W",            hl.dsp.window.close())
+hl.bind(mod .. " + W", hl.dsp.window.close())
 hl.bind(mod .. " + CTRL + Escape", hl.dsp.window.kill())
-hl.bind(mod .. " + F",            hl.dsp.window.fullscreen({ action = "toggle" }))
-hl.bind(mod .. " + SHIFT + F",    hl.dsp.window.float({ action = "toggle" }))
-hl.bind("ALT + Tab",              hl.dsp.window.cycle_next())
+hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
+hl.bind("ALT + Tab", hl.dsp.window.cycle_next())
 -- dispatcher arguments are not validated, so `next = false` is inferred
-hl.bind("ALT + SHIFT + Tab",      hl.dsp.window.cycle_next({ next = false }))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ next = false }))
 
 -- focus, move, resize on vim keys: Meta / Meta+Shift / Meta+Ctrl+Shift
 local vim_dirs = {
-    { key = "H", arrow = "left",  dir = "left",  x = -40, y = 0   },
-    { key = "J", arrow = "down",  dir = "down",  x = 0,   y = 40  },
-    { key = "K", arrow = "up",    dir = "up",    x = 0,   y = -40 },
-    { key = "L", arrow = "right", dir = "right", x = 40,  y = 0   },
+	{ key = "H", arrow = "left", dir = "left", x = -40, y = 0 },
+	{ key = "J", arrow = "down", dir = "down", x = 0, y = 40 },
+	{ key = "K", arrow = "up", dir = "up", x = 0, y = -40 },
+	{ key = "L", arrow = "right", dir = "right", x = 40, y = 0 },
 }
 for _, d in ipairs(vim_dirs) do
-    hl.bind(mod .. " + " .. d.key,                hl.dsp.focus({ direction = d.dir }))
-    hl.bind(mod .. " + SHIFT + " .. d.key,        hl.dsp.window.move({ direction = d.dir }))
-    hl.bind(mod .. " + CTRL + SHIFT + " .. d.key, hl.dsp.window.resize({ x = d.x, y = d.y, relative = true }), { repeating = true })
+	hl.bind(mod .. " + " .. d.key, hl.dsp.focus({ direction = d.dir }))
+	hl.bind(mod .. " + SHIFT + " .. d.key, hl.dsp.window.move({ direction = d.dir }))
+	hl.bind(
+		mod .. " + CTRL + SHIFT + " .. d.key,
+		hl.dsp.window.resize({ x = d.x, y = d.y, relative = true }),
+		{ repeating = true }
+	)
 
-    hl.bind(mod .. " + " .. d.arrow,         hl.dsp.focus({ direction = d.dir }))
-    hl.bind(mod .. " + SHIFT + " .. d.arrow, hl.dsp.window.move({ direction = d.dir }))
+	hl.bind(mod .. " + " .. d.arrow, hl.dsp.focus({ direction = d.dir }))
+	hl.bind(mod .. " + SHIFT + " .. d.arrow, hl.dsp.window.move({ direction = d.dir }))
 end
 
 -- workspaces 1-4
 for i = 1, 4 do
-    hl.bind(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }))
-    hl.bind(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }))
+	hl.bind(mod .. " + " .. i, hl.dsp.focus({ workspace = i }))
+	hl.bind(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
 end
-hl.bind(mod .. " + CTRL + down",         hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mod .. " + CTRL + up",           hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + CTRL + down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mod .. " + CTRL + up", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + CTRL + SHIFT + down", hl.dsp.window.move({ workspace = "e+1" }))
-hl.bind(mod .. " + CTRL + SHIFT + up",   hl.dsp.window.move({ workspace = "e-1" }))
+hl.bind(mod .. " + CTRL + SHIFT + up", hl.dsp.window.move({ workspace = "e-1" }))
 
 -- mouse
-hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "e-1" }))
 
 -- screenshot
-hl.bind("Print",               hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
-hl.bind("SHIFT + Print",       hl.dsp.exec_cmd("hyprshot -m region"))
+hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m region"))
 
 -- volume and media on Meta+I/O/P
-local vol_up   = "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"
+local vol_up = "wpctl set-volume -l 1.4 @DEFAULT_AUDIO_SINK@ 5%+"
 local vol_down = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
 local vol_mute = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
 
-hl.bind(mod .. " + I",          hl.dsp.exec_cmd(vol_down), { locked = true, repeating = true })
-hl.bind(mod .. " + O",          hl.dsp.exec_cmd(vol_up),   { locked = true, repeating = true })
-hl.bind(mod .. " + P",          hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(vol_up),   { locked = true, repeating = true })
+hl.bind(mod .. " + I", hl.dsp.exec_cmd(vol_down), { locked = true, repeating = true })
+hl.bind(mod .. " + O", hl.dsp.exec_cmd(vol_up), { locked = true, repeating = true })
+hl.bind(mod .. " + P", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(vol_up), { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(vol_down), { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(vol_mute), { locked = true })
-hl.bind("SHIFT + F4",           hl.dsp.exec_cmd(vol_mute), { locked = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(vol_mute), { locked = true })
+hl.bind("SHIFT + F4", hl.dsp.exec_cmd(vol_mute), { locked = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
 
-hl.bind("XF86AudioPlay",       hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioNext",       hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPrev",       hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 -- brightness
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
 -- wayle holds the notification bus name
@@ -266,45 +270,45 @@ hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("wayle notify dnd"))
 ---------------------
 
 hl.window_rule({
-    name  = "suppress-maximize-events",
-    match = { class = ".*" },
+	name = "suppress-maximize-events",
+	match = { class = ".*" },
 
-    suppress_event = "maximize",
+	suppress_event = "maximize",
 })
 
 hl.window_rule({
-    name  = "fix-xwayland-drags",
-    match = {
-        class      = "^$",
-        title      = "^$",
-        xwayland   = true,
-        float      = true,
-        fullscreen = false,
-        pin        = false,
-    },
+	name = "fix-xwayland-drags",
+	match = {
+		class = "^$",
+		title = "^$",
+		xwayland = true,
+		float = true,
+		fullscreen = false,
+		pin = false,
+	},
 
-    no_focus = true,
+	no_focus = true,
 })
 
 hl.window_rule({
-    name  = "float-dialogs",
-    match = { class = "^(pavucontrol|nm-connection-editor|blueman-manager)$" },
+	name = "float-dialogs",
+	match = { class = "^(pavucontrol|nm-connection-editor|blueman-manager)$" },
 
-    float = true,
+	float = true,
 })
 
 -- namespaces as `hyprctl layers` reports them
 hl.layer_rule({
-    name  = "blur-walker",
-    match = { namespace = "^walker$" },
+	name = "blur-walker",
+	match = { namespace = "^walker$" },
 
-    blur = true,
+	blur = true,
 })
 
 hl.layer_rule({
-    name  = "blur-wayle-bar",
-    match = { namespace = "^wayle-bar-" },
-    blur = true,
+	name = "blur-wayle-bar",
+	match = { namespace = "^wayle-bar-" },
+	blur = true,
 })
 
 ---------------------

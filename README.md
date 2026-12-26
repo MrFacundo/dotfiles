@@ -29,8 +29,7 @@ git clone https://github.com/MrFacundo/dotfiles.git ~/dotfiles
 | `enable_services` (`services`) | enables `bluetooth` and `docker` (system) and `syncthing` (user), adds you to the `docker` group |
 | `gh_auth_login` | `gh auth login`, skipped when already authenticated |
 
-Every step is idempotent. Package lists live in `scripts/packages.sh`; after
-editing them run `scripts/sync-readme.sh` to refresh the lists below.
+Every step is idempotent. Package lists live in `scripts/packages.sh`.
 Third-party Plasma widgets are pinned in `scripts/install-plasmoids.sh`.
 
 ## Manual setup:
@@ -41,14 +40,15 @@ cd
 sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si
 ```
 
-### Install Pacman packages:
-```sh
-yay -S 7zip aichat bat bc bluetui bluez bluez-utils cava chromium clang cmake cmatrix cowsay docker docker-compose eza fastfetch fd ffmpeg firefox flatpak fzf ghostty git github-cli glow gwenview kcolorchooser kdeconnect ktorrent less libreoffice-fresh man-db man-pages mpv-mpris musescore ncdu neovim npm okular playerctl qt5-tools spectacle spotify-player starship stow syncthing timeshift tree unrar unzip vlc xdg-utils yazi zoxide zsh
-```
+### Install packages:
 
-### Install AUR packages:
+The lists are the `pacman_pkgs`, `aur_pkgs` and `flatpak_pkgs` arrays in
+[`scripts/packages.sh`](scripts/packages.sh):
+
 ```sh
-yay -S brave-bin cliamp kwin-effects-forceblur kwin-effect-rounded-corners-git kwin-scripts-krohnkite-git visual-studio-code-bin
+source scripts/packages.sh
+yay -S "${pacman_pkgs[@]}" "${aur_pkgs[@]}"
+flatpak install flathub "${flatpak_pkgs[@]}"
 ```
 
 ### Github setup
@@ -179,14 +179,16 @@ cd
 sudo pacman -S --needed git base-devel && git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si
 ```
 
-### Install Pacman packages (Hyprland):
-```sh
-yay -S 7zip aichat bat bc bluetui bluez bluez-utils brightnessctl cava chromium clang cliphist cmake cmatrix cowsay docker docker-compose eza fastfetch fd ffmpeg fftw firefox flatpak fzf ghostty github-cli glib2 glow gnome-keyring gthumb grim gtk4 gtk4-layer-shell gtksourceview5 htop hypridle hyprland hyprlock hyprpolkitagent hyprshot imv jq kdeconnect kvantum lazygit less libnotify libpipewire libpulse libreoffice-fresh ly man-db man-pages mesa mpv-mpris musescore ncdu neovim networkmanager noto-fonts noto-fonts-emoji npm nwg-look pavucontrol pipewire pipewire-pulse playerctl polkit power-profiles-daemon python qbittorrent qt5-wayland qt6ct qt6-wayland satty slurp spotify-player starship stow syncthing timeshift tree ttf-cascadia-code-nerd ufw unrar unzip upower vlc wireplumber wl-clipboard wpaperd xdg-desktop-portal-gtk xdg-desktop-portal-hyprland xdg-utils xorg-xwayland yazi zoxide zsh
-```
+### Install packages (Hyprland):
 
-### Install AUR packages (Hyprland):
+The lists are the package arrays at the top of
+[`scripts/install-hypr.sh`](scripts/install-hypr.sh). Install them with the
+script's own steps:
+
 ```sh
-yay -S brave-bin cliamp elephant-bin elephant-bluetooth-bin elephant-bookmarks-bin elephant-calc-bin elephant-clipboard-bin elephant-desktopapplications-bin elephant-files-bin elephant-menus-bin elephant-playerctl-bin elephant-providerlist-bin elephant-runner-bin elephant-symbols-bin elephant-unicode-bin elephant-websearch-bin elephant-windows-bin elephant-wireplumber-bin visual-studio-code-bin walker-bin wayle-bin
+./scripts/install-hypr.sh --only pacman
+./scripts/install-hypr.sh --only aur
+./scripts/install-hypr.sh --only flatpak
 ```
 
 ### Clone this repository:

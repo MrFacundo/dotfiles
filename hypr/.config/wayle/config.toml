@@ -152,6 +152,7 @@ button-bg-color = "transparent"
 icon-bg-color = "transparent"
 label-max-length = 10
 left-click = "dropdown:network"
+right-click = "ghostty -e wifitui"
 
 # "all" keeps every keyboard in step
 [modules.keyboard-input]
@@ -175,6 +176,8 @@ button-bg-color = "transparent"
 icon-bg-color = "transparent"
 format = "{{ percent }}%"
 left-click = "dropdown:brightness"
+scroll-up = "brightnessctl -e4 -n2 set 5%-"
+scroll-down = "brightnessctl -e4 -n2 set 5%+"
 
 [modules.bluetooth]
 icon-color = "fg-default"
@@ -182,6 +185,7 @@ label-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
 left-click = "dropdown:bluetooth"
+right-click = "ghostty -e bluetui"
 label-show = false
 
 [modules.volume]
@@ -192,6 +196,8 @@ icon-bg-color = "transparent"
 format = "{{ percent }}%"
 left-click = "dropdown:audio"
 middle-click = "wayle audio output-mute"
+scroll-up = "wayle audio output-volume -5"
+scroll-down = "wayle audio output-volume +5"
 
 [modules.systray]
 icon-scale = 1

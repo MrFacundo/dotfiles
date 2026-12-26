@@ -202,6 +202,9 @@ user_units=(
   pipewire.service
   wireplumber.service
   syncthing.service
+  hyprpolkitagent.service
+  elephant.service
+  leaf-lowbat.service
 )
 
 # ---------------------------------------------------------------- helpers
@@ -234,6 +237,8 @@ pacman_install() {
 }
 
 has_unit() { systemctl list-unit-files --no-legend "$1" 2>/dev/null | grep -q .; }
+
+has_user_unit() { systemctl --user list-unit-files --no-legend "$1" 2>/dev/null | grep -q .; }
 
 in_vm() { systemd-detect-virt --quiet; }
 
@@ -432,17 +437,6 @@ setup_yazi_plugins() {
     echo "    ya pkg install failed; re-run it by hand"
 }
 
-setup_elephant() {
-  if ! have elephant; then
-    say "elephant not installed; skipping"
-    return 0
-  fi
-  say "Elephant (walker backend)"
-  elephant service enable || true
-  systemctl --user start elephant.service ||
-    echo "    could not start elephant.service - check: systemctl --user status elephant"
-}
-
 enable_services() {
   say "Services"
   local unit
@@ -468,14 +462,14 @@ enable_services() {
   # user units: --now needs a session bus that may not be up
   systemctl --user daemon-reload 2>/dev/null || true
   for unit in "${user_units[@]}"; do
-    if ! systemctl --user list-unit-files --no-legend "$unit" 2>/dev/null | grep -q .; then
+    if ! has_user_unit "$unit"; then
       echo "    $unit (user) not installed; skipping"
       continue
     fi
     if systemctl --user is-enabled --quiet "$unit" 2>/dev/null; then
       echo "    $unit (user) already enabled"
     else
-      systemctl --user enable --now "$unit" >/dev/null 2>&1 &&
+      systemctl --user enable "$unit" &&
         echo "    enabled $unit (user)" ||
         echo "    could not enable $unit - check: systemctl --user status $unit"
     fi
@@ -502,13 +496,6 @@ enable_services() {
       sudo ufw --force enable >/dev/null &&
         echo "    enabled ufw (ssh and kdeconnect allowed)"
     fi
-  fi
-
-  # low battery warnings; the unit arrives with the stow step
-  if [ -f "$HOME/.config/systemd/user/leaf-lowbat.service" ]; then
-    systemctl --user daemon-reload
-    systemctl --user enable leaf-lowbat.service >/dev/null 2>&1 &&
-      echo "    enabled leaf-lowbat.service (user)"
   fi
 
   # writes walker's colour link, so nothing starts with a missing colors.css
@@ -678,7 +665,6 @@ steps=(
   "stow:run_stow"
   "yazi:setup_yazi_plugins"
   "firefox:setup_firefox"
-  "elephant:setup_elephant"
   "spicetify:setup_spicetify"
   "services:enable_services"
   "session:setup_session"

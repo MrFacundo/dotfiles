@@ -32,16 +32,13 @@ local powermenu = "walker -m menus:power -t solid"
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
-	hl.exec_cmd("systemctl --user start elephant.service")
 	hl.exec_cmd("wayle panel start")
-	hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
 	hl.exec_cmd("wpaperd -d")
 	hl.exec_cmd("hypridle")
 	hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
 	hl.exec_cmd("walker --gapplication-service")
 	hl.exec_cmd("leaf-deskrunner")
 	hl.exec_cmd("leaf-theme apply")
-	hl.exec_cmd("systemctl --user start leaf-lowbat.service")
 	hl.exec_cmd("sh -c '[ -x /usr/lib/kdeconnectd ] && exec /usr/lib/kdeconnectd'")
 end)
 

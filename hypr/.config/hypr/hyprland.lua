@@ -25,6 +25,7 @@ local menu = "walker"
 local clipboard = "walker --provider clipboard -t solid"
 local lock = "hyprlock"
 local powermenu = "walker -m menus:power -t solid"
+local displaymenu = "leaf-displays"
 
 ---------------------
 ---- AUTOSTART ------
@@ -180,6 +181,9 @@ hl.bind("ALT + C", hl.dsp.exec_cmd(clipboard))
 -- light/dark switch
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("leaf-theme toggle"))
 
+-- display layouts
+hl.bind(mod .. " + D", hl.dsp.exec_cmd(displaymenu))
+
 -- next wallpaper
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("wpaperctl next"))
 
@@ -314,3 +318,6 @@ hl.layer_rule({
 
 -- per-machine overrides, untracked
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/local.lua")
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end

@@ -62,6 +62,16 @@ linkdot() {
     mkdir -p "${dest:h}" && mv "$src" "$dest" && ln -sr "$dest" "$src"
 }
 
+dotsync() {
+    local dots="$HOME/dotfiles" pkg pkgs=("$@")
+    (( $#pkgs )) || pkgs=(shared hypr)
+    git -C "$dots" pull --ff-only || return 1
+    for pkg in $pkgs; do
+        (cd "$dots" && stow --no-folding -R -t "$HOME" "$pkg") || return 1
+        echo "restowed $pkg"
+    done
+}
+
 al () {
   local aliasName=$1
   shift

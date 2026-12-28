@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Display layout picker: a walker dialog over hyprmoncfg profiles.
+
+  leaf-displays                 open the picker
+  leaf-displays only <output>   keep one output, disable the rest
+  leaf-displays extend-right    secondaries to the right of the primary
+  leaf-displays extend-left     secondaries to the left of the primary
+  leaf-displays mirror          clone the primary (live only, not saved)
+  leaf-displays apply <name>    apply a saved hyprmoncfg profile
+  leaf-displays status          notify the active profile
+
+A preset is applied live through `hyprctl keyword monitor`, then handed to
+hyprmoncfg (`save` + `apply`) so the layout is written to
+~/.config/hypr/hyprmoncfg-monitors.lua and survives a reload. Mirroring has
+no place in a hyprmoncfg profile, so it stays live only.
+
+The primary is the built-in panel (eDP/LVDS/DSI) when there is one.
+"""
+
+import json
+import subprocess
+import sys
+import time
+
+INTERNAL = ("eDP", "LVDS", "DSI")
+SETTLE = 0.4
+PRESET_PROFILES = {
+    "extend-right": "Extend right",
+    "extend-left": "Extend left",
+}
+
+
+def run(args, **kw):
+    return subprocess.run(args, capture_output=True, text=True, **kw)
+
+
+def notify(body, urgency="normal"):
+    run(["notify-send", "-a", "leaf-displays", "-u", urgency, "Displays", body])
+
+
+def monitors():
+    done = run(["hyprctl", "monitors", "all", "-j"])
+    if done.returncode != 0:
+        die(done.stderr.strip() or "hyprctl is not answering")
+    return json.loads(done.stdout)
+
+
+def die(message):
+    notify(message, "critical")
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def scale_of(mon):
+    return mon.get("scale") or 1
+
+
+def logical_width(mon):
+    scale = scale_of(mon)
+    width, height = mon["width"] / scale, mon["height"] / scale
+    if mon.get("transform", 0) % 2:
+        width = height
+    return round(width)
+
+
+def label_of(mon):
+    make = (mon.get("make") or "").split()[0:2]
+    model = mon.get("model") or ""
+    tag = " ".join(part for part in (" ".join(make), model) if part).strip()
+    return f"{mon['name']} — {tag}" if tag else mon["name"]
+
+
+def primary_of(mons):
+    for mon in mons:
+        if mon["name"].split("-")[0] in INTERNAL:
+            return mon
+    return mons[0]
+
+
+def keyword(rules):
+    batch = ";".join("keyword monitor " + rule for rule in rules)
+    done = run(["hyprctl", "--batch", batch])
+    if done.returncode != 0 or "error" in done.stdout.lower():
+        die(done.stdout.strip() or done.stderr.strip() or "hyprctl refused the layout")
+
+
+def persist(profile):
+    for args in (["save", profile], ["apply", profile, "--confirm-timeout", "0"]):
+        done = run(["hyprmoncfg", *args])
+        if done.returncode != 0:
+            die(done.stderr.strip() or done.stdout.strip() or f"hyprmoncfg {args[0]} failed")
+
+
+def apply_only(name):
+    mons = monitors()
+    if name not in [mon["name"] for mon in mons]:
+        die(f"no output named {name}")
+    rules = []
+    for mon in mons:
+        if mon["name"] == name:
+            rules.append(f"{name},preferred,0x0,{scale_of(mon)}")
+        else:
+            rules.append(f"{mon['name']},disable")
+    keyword(rules)
+    persist(f"Only {name}")
+    notify(f"Only {name}")
+
+
+def apply_extend(direction):
+    mons = monitors()
+    if len(mons) < 2:
+        die("only one output is connected")
+    keyword([f"{mon['name']},preferred,auto,{scale_of(mon)}" for mon in mons])
+    time.sleep(SETTLE)
+
+    live = {mon["name"]: mon for mon in monitors()}
+    head = primary_of(mons)["name"]
+    rest = sorted(name for name in live if name != head)
+    order = [head, *rest] if direction == "extend-right" else [*rest, head]
+
+    rules = []
+    offset = 0
+    for name in order:
+        mon = live[name]
+        rules.append(f"{name},preferred,{offset}x0,{scale_of(mon)}")
+        offset += logical_width(mon)
+    keyword(rules)
+    persist(PRESET_PROFILES[direction])
+    notify(PRESET_PROFILES[direction])
+
+
+def apply_mirror():
+    mons = monitors()
+    if len(mons) < 2:
+        die("only one output is connected")
+    head = primary_of(mons)
+    rules = [f"{head['name']},preferred,0x0,{scale_of(head)}"]
+    for mon in mons:
+        if mon["name"] != head["name"]:
+            rules.append(f"{mon['name']},preferred,auto,1,mirror,{head['name']}")
+    keyword(rules)
+    notify(f"Mirroring {head['name']} (not saved to a profile)")
+
+
+def apply_profile(name):
+    done = run(["hyprmoncfg", "apply", name, "--confirm-timeout", "0"])
+    if done.returncode != 0:
+        die(done.stderr.strip() or done.stdout.strip() or f"cannot apply {name}")
+    notify(f"Profile {name}")
+
+
+def profiles():
+    done = run(["hyprmoncfg", "profiles"])
+    if done.returncode != 0:
+        return []
+    names = []
+    for line in done.stdout.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("NAME", "No saved profiles")):
+            continue
+        names.append(line.split("  ")[0].lstrip("*• ").strip())
+    return names
+
+
+def pick(lines, placeholder, input_only=False):
+    args = ["walker", "-d", "-t", "solid", "-p", placeholder]
+    if input_only:
+        args.append("-I")
+    done = run(args, input="\n".join(lines))
+    return done.stdout.strip()
+
+
+def save_current():
+    name = pick([], "Profile name", input_only=True)
+    if not name:
+        return
+    persist(name)
+    notify(f"Saved profile {name}")
+
+
+def status():
+    done = run(["hyprmoncfg", "status"])
+    notify(done.stdout.strip() or done.stderr.strip() or "hyprmoncfg gave no status")
+
+
+def menu():
+    mons = monitors()
+    entries = {}
+    for mon in mons:
+        entries[f"Only {label_of(mon)}"] = lambda name=mon["name"]: apply_only(name)
+    if len(mons) > 1:
+        entries["Extend right"] = lambda: apply_extend("extend-right")
+        entries["Extend left"] = lambda: apply_extend("extend-left")
+        entries["Mirror (live only)"] = apply_mirror
+    for name in profiles():
+        entries[f"Profile: {name}"] = lambda name=name: apply_profile(name)
+    entries["Save current layout…"] = save_current
+    entries["Layout editor…"] = lambda: subprocess.Popen(
+        ["ghostty", "-e", "hyprmoncfg", "tui"]
+    )
+    entries["Status"] = status
+
+    chosen = pick(list(entries), "Displays")
+    action = entries.get(chosen)
+    if action:
+        action()
+
+
+def main(argv):
+    if not argv:
+        return menu()
+    command, rest = argv[0], argv[1:]
+    if command == "only" and rest:
+        return apply_only(rest[0])
+    if command in ("extend-right", "extend-left"):
+        return apply_extend(command)
+    if command == "mirror":
+        return apply_mirror()
+    if command == "apply" and rest:
+        return apply_profile(rest[0])
+    if command == "status":
+        return status()
+    print(__doc__, file=sys.stderr)
+    sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

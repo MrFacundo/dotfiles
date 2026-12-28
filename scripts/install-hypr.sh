@@ -72,6 +72,7 @@ wayle_service_pkgs=(
   pipewire
   pipewire-pulse
   wireplumber
+  sof-firmware
 )
 
 # wayle's build-time libraries; wayle-bin pulls them itself
@@ -154,6 +155,7 @@ vm_pkgs=(
 
 aur_pkgs=(
   wayle-bin
+  hyprmoncfg
   walker-bin
   brave-bin
   cliamp
@@ -203,6 +205,7 @@ user_units=(
   wireplumber.service
   syncthing.service
   hyprpolkitagent.service
+  hyprmoncfgd.service
   elephant.service
   leaf-lowbat.service
 )

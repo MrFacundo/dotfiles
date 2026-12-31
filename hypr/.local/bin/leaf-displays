@@ -9,8 +9,8 @@
   leaf-displays apply <name>    apply a saved hyprmoncfg profile
   leaf-displays status          notify the active profile
 
-A preset is applied live through `hyprctl keyword monitor`, then handed to
-hyprmoncfg (`save` + `apply`) so the layout is written to
+A preset is applied live through `hyprctl eval` (Hyprland's Lua config API),
+then handed to hyprmoncfg (`save` + `apply`) so the layout is written to
 ~/.config/hypr/hyprmoncfg-monitors.lua and survives a reload. Mirroring has
 no place in a hyprmoncfg profile, so it stays live only.
 
@@ -23,7 +23,7 @@ import sys
 import time
 
 INTERNAL = ("eDP", "LVDS", "DSI")
-SETTLE = 0.4
+SETTLE = 1.0
 PRESET_PROFILES = {
     "extend-right": "Extend right",
     "extend-left": "Extend left",
@@ -77,17 +77,35 @@ def primary_of(mons):
     return mons[0]
 
 
-def keyword(rules):
-    batch = ";".join("keyword monitor " + rule for rule in rules)
-    done = run(["hyprctl", "--batch", batch])
-    if done.returncode != 0 or "error" in done.stdout.lower():
-        die(done.stdout.strip() or done.stderr.strip() or "hyprctl refused the layout")
+def lua_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    return '"{}"'.format(value)
+
+
+def lua_table(spec):
+    body = ", ".join(f"{key} = {lua_value(value)}" for key, value in spec.items())
+    return "{" + body + "}"
+
+
+def keyword(specs):
+    code = " ".join(f"hl.monitor({lua_table(spec)});" for spec in specs)
+    done = run(["hyprctl", "eval", code])
+    reply = done.stdout.strip()
+    if done.returncode != 0 or reply != "ok":
+        die(reply or done.stderr.strip() or "hyprctl refused the layout")
 
 
 def persist(profile):
     for args in (["save", profile], ["apply", profile, "--confirm-timeout", "0"]):
-        done = run(["hyprmoncfg", *args])
-        if done.returncode != 0:
+        for attempt in range(3):
+            done = run(["hyprmoncfg", *args])
+            if done.returncode == 0:
+                break
+            time.sleep(SETTLE)
+        else:
             die(done.stderr.strip() or done.stdout.strip() or f"hyprmoncfg {args[0]} failed")
 
 
@@ -98,10 +116,19 @@ def apply_only(name):
     rules = []
     for mon in mons:
         if mon["name"] == name:
-            rules.append(f"{name},preferred,0x0,{scale_of(mon)}")
+            rules.append(
+                {
+                    "output": name,
+                    "mode": "preferred",
+                    "position": "0x0",
+                    "scale": scale_of(mon),
+                    "mirror": "none",
+                }
+            )
         else:
-            rules.append(f"{mon['name']},disable")
+            rules.append({"output": mon["name"], "disabled": True})
     keyword(rules)
+    time.sleep(SETTLE)
     persist(f"Only {name}")
     notify(f"Only {name}")
 
@@ -110,7 +137,18 @@ def apply_extend(direction):
     mons = monitors()
     if len(mons) < 2:
         die("only one output is connected")
-    keyword([f"{mon['name']},preferred,auto,{scale_of(mon)}" for mon in mons])
+    keyword(
+        [
+            {
+                "output": mon["name"],
+                "mode": "preferred",
+                "position": "auto",
+                "scale": scale_of(mon),
+                "mirror": "none",
+            }
+            for mon in mons
+        ]
+    )
     time.sleep(SETTLE)
 
     live = {mon["name"]: mon for mon in monitors()}
@@ -122,9 +160,17 @@ def apply_extend(direction):
     offset = 0
     for name in order:
         mon = live[name]
-        rules.append(f"{name},preferred,{offset}x0,{scale_of(mon)}")
+        rules.append(
+            {
+                "output": name,
+                "mode": "preferred",
+                "position": f"{offset}x0",
+                "scale": scale_of(mon),
+            }
+        )
         offset += logical_width(mon)
     keyword(rules)
+    time.sleep(SETTLE)
     persist(PRESET_PROFILES[direction])
     notify(PRESET_PROFILES[direction])
 
@@ -134,10 +180,25 @@ def apply_mirror():
     if len(mons) < 2:
         die("only one output is connected")
     head = primary_of(mons)
-    rules = [f"{head['name']},preferred,0x0,{scale_of(head)}"]
+    rules = [
+        {
+            "output": head["name"],
+            "mode": "preferred",
+            "position": "0x0",
+            "scale": scale_of(head),
+        }
+    ]
     for mon in mons:
         if mon["name"] != head["name"]:
-            rules.append(f"{mon['name']},preferred,auto,1,mirror,{head['name']}")
+            rules.append(
+                {
+                    "output": mon["name"],
+                    "mode": "preferred",
+                    "position": "auto",
+                    "scale": 1,
+                    "mirror": head["name"],
+                }
+            )
     keyword(rules)
     notify(f"Mirroring {head['name']} (not saved to a profile)")
 
@@ -149,33 +210,10 @@ def apply_profile(name):
     notify(f"Profile {name}")
 
 
-def profiles():
-    done = run(["hyprmoncfg", "profiles"])
-    if done.returncode != 0:
-        return []
-    names = []
-    for line in done.stdout.splitlines():
-        line = line.strip()
-        if not line or line.startswith(("NAME", "No saved profiles")):
-            continue
-        names.append(line.split("  ")[0].lstrip("*• ").strip())
-    return names
-
-
-def pick(lines, placeholder, input_only=False):
-    args = ["walker", "-d", "-t", "solid", "-p", placeholder]
-    if input_only:
-        args.append("-I")
+def pick(lines, placeholder):
+    args = ["walker", "-d", "-e", "-t", "solid", "-p", placeholder]
     done = run(args, input="\n".join(lines))
     return done.stdout.strip()
-
-
-def save_current():
-    name = pick([], "Profile name", input_only=True)
-    if not name:
-        return
-    persist(name)
-    notify(f"Saved profile {name}")
 
 
 def status():
@@ -192,13 +230,9 @@ def menu():
         entries["Extend right"] = lambda: apply_extend("extend-right")
         entries["Extend left"] = lambda: apply_extend("extend-left")
         entries["Mirror (live only)"] = apply_mirror
-    for name in profiles():
-        entries[f"Profile: {name}"] = lambda name=name: apply_profile(name)
-    entries["Save current layout…"] = save_current
     entries["Layout editor…"] = lambda: subprocess.Popen(
         ["ghostty", "-e", "hyprmoncfg", "tui"]
     )
-    entries["Status"] = status
 
     chosen = pick(list(entries), "Displays")
     action = entries.get(chosen)

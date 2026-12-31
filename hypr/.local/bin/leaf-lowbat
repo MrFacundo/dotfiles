@@ -8,6 +8,9 @@ set -uo pipefail
 INTERVAL="${LEAF_LOWBAT_INTERVAL:-60}"
 # descending: the first level a reading falls below fires
 LEVELS=(20 10 5)
+SUSPEND_LEVEL="${LEAF_LOWBAT_SUSPEND_LEVEL:-5}"
+SUSPEND_GRACE="${LEAF_LOWBAT_SUSPEND_GRACE:-30}"
+REARM_LEVEL="${LEAF_LOWBAT_REARM_LEVEL:-10}"
 
 bat_path() {
   local d
@@ -22,12 +25,28 @@ BAT="$(bat_path)" || {
   exit 0
 }
 
-notified=""
-while :; do
+read_battery() {
   capacity="$(cat "$BAT/capacity" 2>/dev/null || echo 100)"
   status="$(cat "$BAT/status" 2>/dev/null || echo Unknown)"
+}
+
+rearm() {
+  armed=1
+  if [ "$inhibited" = 1 ]; then
+    inhibited=0
+    wayle idle off >/dev/null 2>&1
+  fi
+}
+
+notified=""
+armed=1
+inhibited=0
+while :; do
+  read_battery
 
   if [ "$status" = Discharging ]; then
+    [ "$capacity" -ge "$REARM_LEVEL" ] && rearm
+
     for level in "${LEVELS[@]}"; do
       if [ "$capacity" -le "$level" ]; then
         if [ "$notified" != "$level" ]; then
@@ -41,8 +60,26 @@ while :; do
         break
       fi
     done
+
+    if [ "$armed" = 1 ] && [ "$capacity" -le "$SUSPEND_LEVEL" ]; then
+      notify-send -a leaf-lowbat -u critical -i battery-caution \
+        "Battery critical at ${capacity}%" \
+        "Suspending in ${SUSPEND_GRACE}s. Connect a charger to cancel."
+      sleep "$SUSPEND_GRACE"
+      read_battery
+      if [ "$status" = Discharging ] && [ "$capacity" -le "$SUSPEND_LEVEL" ]; then
+        armed=0
+        inhibited=1
+        wayle idle on --indefinite >/dev/null 2>&1
+        notify-send -a leaf-lowbat -u critical -i battery-caution \
+          "Suspending at ${capacity}%" \
+          "Idle timers are inhibited after wake; charge to ${REARM_LEVEL}% to restore them."
+        systemctl suspend
+      fi
+    fi
   else
     notified=""
+    rearm
   fi
 
   sleep "$INTERVAL"

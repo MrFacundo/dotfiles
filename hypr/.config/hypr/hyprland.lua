@@ -33,6 +33,7 @@ local displaymenu = "leaf-displays"
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
+	hl.exec_cmd("systemctl --user restart elephant")
 	hl.exec_cmd("wayle panel start")
 	hl.exec_cmd("wpaperd -d")
 	hl.exec_cmd("hypridle")
@@ -136,7 +137,7 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "leaf", 
 hl.config({
 	input = {
 		-- Ctrl+Space is bound below too; xkb has no such option.
-		kb_layout = "us,pt",
+		kb_layout = "pt,us",
 		kb_options = "grp:alt_space_toggle",
 
 		follow_mouse = 1,
@@ -320,4 +321,11 @@ hl.layer_rule({
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/local.lua")
 
 -- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
-do local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
+do
+	local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"
+	local file = io.open(path, "r")
+	if file then
+		file:close()
+		dofile(path)
+	end
+end

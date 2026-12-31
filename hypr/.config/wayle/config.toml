@@ -33,6 +33,7 @@ left = ["custom-workspace", "custom-window"]
 center = ["custom-media"]
 right = [
   { name = "status", modules = [
+    "custom-idle",
     "battery",
     "ram",
     "cpu",
@@ -123,6 +124,19 @@ button-bg-color = "transparent"
 icon-bg-color = "transparent"
 left-click = "leaf-theme toggle"
 
+[[modules.custom]]
+id = "idle"
+command = "wayle idle status | grep -q '^Active' && printf '{\"alt\":\"on\"}'"
+mode = "poll"
+interval-ms = 2000
+hide-if-empty = true
+label-show = false
+icon-map = { on = "tb-coffee-symbolic" }
+icon-color = "fg-default"
+button-bg-color = "transparent"
+icon-bg-color = "transparent"
+left-click = "wayle idle toggle --indefinite"
+
 [modules.cpu]
 icon-color = "fg-default"
 label-color = "fg-default"
@@ -144,6 +158,7 @@ button-bg-color = "transparent"
 icon-bg-color = "transparent"
 format = "{{ percent }}%"
 left-click = "dropdown:battery"
+right-click = "wayle idle toggle --indefinite"
 
 [modules.network]
 icon-color = "fg-default"
@@ -156,14 +171,12 @@ right-click = "ghostty -e wifitui"
 
 # "all" keeps every keyboard in step
 [modules.keyboard-input]
-icon-color = "fg-default"
+icon-show = false
 label-color = "fg-default"
 button-bg-color = "transparent"
 icon-bg-color = "transparent"
 format = "{{ alias }}"
 left-click = "hyprctl switchxkblayout all next"
-scroll-up = "hyprctl switchxkblayout all next"
-scroll-down = "hyprctl switchxkblayout all prev"
 
 [modules.keyboard-input.layout-alias-map]
 "English (US)" = "US"
